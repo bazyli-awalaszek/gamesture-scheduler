@@ -2769,8 +2769,8 @@ function seedRecurring(){
         });
         state.tasks.push({
           id:uid(),game:r.game||state.games[0]?.name||'',title:r.title,
-          date:today,note:r.note||'',status:'inbox',priority:false,
-          weekKey:todayWk,order:state.tasks.length,attachments:[],subtasks:subs,link:null,
+          date:nextStr,note:r.note||'',status:'inbox',priority:false,
+          weekKey:isoWeekKey(new Date(nextStr+'T00:00:00')),order:state.tasks.length,attachments:[],subtasks:subs,link:null,
           _recurringId:r.id
         });
         changed=true;
