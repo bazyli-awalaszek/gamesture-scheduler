@@ -1327,22 +1327,28 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
 
 <!-- TG Events Popup -->
 <div id="cpEventsPopup">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
     <span style="font-size:12px;font-weight:700;color:var(--dark);">⚡ TG Events</span>
-    <button id="cpEventsPopupClose" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 2px;line-height:1;">✕</button>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button id="cpEvTypesToggle" style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--muted);font-size:10px;padding:1px 6px;line-height:1.6;">⚙ Typy</button>
+      <button id="cpEventsPopupClose" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 2px;line-height:1;">✕</button>
+    </div>
+  </div>
+  <!-- Types management section -->
+  <div id="cpEvTypesSection" style="display:none;border:1px solid var(--border);border-radius:5px;padding:7px 8px;margin-bottom:8px;">
+    <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;">Typy eventów</div>
+    <div id="cpEvTypesList"></div>
+    <div style="display:flex;gap:4px;margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
+      <input type="text" id="cpEvNewTypeLabel" class="form-control form-control-sm" placeholder="Skrót (np. ABC)" style="font-size:11px;flex:1;">
+      <input type="color" id="cpEvNewTypeColor" value="#3d59a1" style="width:30px;height:28px;padding:1px;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:none;">
+      <button id="cpEvNewTypeAdd" class="btn btn-sm btn-outline-secondary" style="font-size:11px;padding:1px 8px;">+</button>
+    </div>
   </div>
   <div id="cpEventsList" style="margin-bottom:10px;max-height:200px;overflow-y:auto;"></div>
   <div style="border-top:1px solid var(--border);padding-top:10px;">
     <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;">Dodaj event</div>
     <div style="display:flex;flex-direction:column;gap:5px;">
-      <select id="cpEvTypeSelect" class="form-select form-select-sm" style="font-size:11px;">
-        <option value="BRQ">BRQ – Bank Robbery Express</option>
-        <option value="RST">RST – Rising Stars Tourney</option>
-        <option value="WGC">WGC – World Gang Championship</option>
-        <option value="GNC">GNC – Gang Nations Cup</option>
-        <option value="T">T – Tournament</option>
-        <option value="BRX">BRX – Bank Robbery</option>
-      </select>
+      <select id="cpEvTypeSelect" class="form-select form-select-sm" style="font-size:11px;"></select>
       <div style="display:flex;gap:5px;align-items:center;">
         <span style="color:var(--muted);font-size:11px;">D</span>
         <input type="number" id="cpEvStartDay" class="form-control form-control-sm" placeholder="1" min="1" max="90" style="width:58px;font-size:11px;">
@@ -1436,14 +1442,9 @@ const DEFAULT_GAMES=[
 ];
 const PERSON_COLORS={Bazi:'#6366f1',Yahu:'#a855f7',Sean:'#38bdf8'};
 
-const TG_EVENT_TYPES={
-  BRQ:{label:'BRQ',color:'#3d59a1'},
-  RST:{label:'RST',color:'#f7768e'},
-  WGC:{label:'WGC',color:'#1a2448'},
-  GNC:{label:'GNC',color:'#2d5fa6'},
-  T:  {label:'T',  color:'#e0af68'},
-  BRX:{label:'BRX',color:'#9ece6a'},
-};
+function getTgEvTypeCfg(typeId){
+  return(state.contentPlanner.tgEventTypes||[]).find(t=>t.id===typeId)||{label:typeId,color:'#565f89'};
+}
 
 // Dark-mode note colors — user palette
 const NOTE_COLORS=[
@@ -1606,6 +1607,14 @@ function migrateData(s){
   if(!s.contentPlanner.seasons) s.contentPlanner.seasons=[];
   if(!s.contentPlanner.entries) s.contentPlanner.entries={};
   if(!s.contentPlanner.tgEvents) s.contentPlanner.tgEvents=[];
+  if(!s.contentPlanner.tgEventTypes) s.contentPlanner.tgEventTypes=[
+    {id:'BRQ',label:'BRQ',color:'#3d59a1'},
+    {id:'RST',label:'RST',color:'#f7768e'},
+    {id:'WGC',label:'WGC',color:'#1a2448'},
+    {id:'GNC',label:'GNC',color:'#2d5fa6'},
+    {id:'T',  label:'T',  color:'#e0af68'},
+    {id:'BRX',label:'BRX',color:'#9ece6a'},
+  ];
   // Seed TG season schedule (Dec 2026 season) only where tgSchedule field is not yet set
   const TG_S26_SCHEDULE={
     '2026-12-04':'Card Event 1 18:00 | Season Pass Store 7:00',
@@ -2944,7 +2953,7 @@ function renderContentPlanner(){
         return ev.startDate<=ds&&ev.endDate>=ds;
       });
       const tgEvChips=tgEvents.map(ev=>{
-        const cfg=TG_EVENT_TYPES[ev.type]||{label:ev.type,color:'#565f89'};
+        const cfg=getTgEvTypeCfg(ev.type)||{label:ev.type,color:'#565f89'};
         return`<span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>`;
       }).join('<br>');
 
@@ -3147,6 +3156,7 @@ function deleteSeason(id){
 // ═══════════════════════════════════════
 function openCpEventsPopup(anchor){
   const popup=document.getElementById('cpEventsPopup');
+  renderCpEvTypeSelect();
   renderCpEventsList();
   popup.style.display='block';
   const r=anchor.getBoundingClientRect();
@@ -3158,6 +3168,36 @@ function openCpEventsPopup(anchor){
 function closeCpEventsPopup(){
   document.getElementById('cpEventsPopup').style.display='none';
 }
+function renderCpEvTypeSelect(){
+  const sel=document.getElementById('cpEvTypeSelect');if(!sel)return;
+  const cur=sel.value;
+  const types=state.contentPlanner.tgEventTypes||[];
+  sel.innerHTML=types.map(t=>`<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+  if(cur&&types.find(t=>t.id===cur)) sel.value=cur;
+}
+function renderCpEvTypesList(){
+  const list=document.getElementById('cpEvTypesList');if(!list)return;
+  const types=state.contentPlanner.tgEventTypes||[];
+  list.innerHTML=types.map(t=>`<div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+    <span class="cp-ev-chip" style="background:${t.color};min-width:28px;">${esc(t.label)}</span>
+    <input type="text" class="form-control form-control-sm" value="${esc(t.label)}" style="font-size:11px;flex:1;"
+      data-upd-type-label="${esc(t.id)}">
+    <input type="color" value="${t.color}" style="width:28px;height:26px;padding:1px;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:none;"
+      data-upd-type-color="${esc(t.id)}">
+    <button style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;"
+      data-del-tg-type="${esc(t.id)}">✕</button>
+  </div>`).join('');
+}
+function addTgEvType(){
+  const label=document.getElementById('cpEvNewTypeLabel').value.trim();
+  const color=document.getElementById('cpEvNewTypeColor').value;
+  if(!label)return;
+  if(!state.contentPlanner.tgEventTypes) state.contentPlanner.tgEventTypes=[];
+  state.contentPlanner.tgEventTypes.push({id:uid(),label,color});
+  save();
+  document.getElementById('cpEvNewTypeLabel').value='';
+  renderCpEvTypesList();renderCpEvTypeSelect();
+}
 function renderCpEventsList(){
   const list=document.getElementById('cpEventsList');if(!list)return;
   const events=(state.contentPlanner.tgEvents||[]).slice().sort((a,b)=>(a.startDay||0)-(b.startDay||0)||(a.startDate||'').localeCompare(b.startDate||''));
@@ -3166,7 +3206,7 @@ function renderCpEventsList(){
     return;
   }
   list.innerHTML=events.map(ev=>{
-    const cfg=TG_EVENT_TYPES[ev.type]||{label:ev.type,color:'#565f89'};
+    const cfg=getTgEvTypeCfg(ev.type)||{label:ev.type,color:'#565f89'};
     const range=ev.startDay!=null?`D${ev.startDay}–D${ev.endDay}`:`${fmtDate(ev.startDate)}–${fmtDate(ev.endDate)}`;
     return`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;">
       <span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>
@@ -4102,6 +4142,36 @@ function initListeners(){
     if(e.target.dataset.editTgEvent) startEditTgEvent(e.target.dataset.editTgEvent);
   });
   document.getElementById('cpEvCancelEdit').addEventListener('click',_cpEvFormReset);
+  document.getElementById('cpEvTypesToggle').addEventListener('click',()=>{
+    const sec=document.getElementById('cpEvTypesSection');
+    const open=sec.style.display==='none';
+    sec.style.display=open?'':'none';
+    if(open) renderCpEvTypesList();
+  });
+  document.getElementById('cpEvNewTypeAdd').addEventListener('click',addTgEvType);
+  document.getElementById('cpEvNewTypeLabel').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvType();});
+  document.getElementById('cpEvTypesList').addEventListener('input',e=>{
+    const types=state.contentPlanner.tgEventTypes||[];
+    if(e.target.dataset.updTypeLabel!==undefined){
+      const t=types.find(x=>x.id===e.target.dataset.updTypeLabel);
+      if(t){t.label=e.target.value;save();renderCpEvTypeSelect();}
+    } else if(e.target.dataset.updTypeColor!==undefined){
+      const t=types.find(x=>x.id===e.target.dataset.updTypeColor);
+      if(t){t.color=e.target.value;save();
+        const chip=e.target.closest('div').querySelector('.cp-ev-chip');
+        if(chip) chip.style.background=e.target.value;
+        if(document.getElementById('cpPanel').classList.contains('active'))renderContentPlanner();
+      }
+    }
+  });
+  document.getElementById('cpEvTypesList').addEventListener('click',e=>{
+    const delId=e.target.dataset.delTgType;
+    if(delId){
+      state.contentPlanner.tgEventTypes=(state.contentPlanner.tgEventTypes||[]).filter(t=>t.id!==delId);
+      save();renderCpEvTypesList();renderCpEvTypeSelect();
+      if(document.getElementById('cpPanel').classList.contains('active'))renderContentPlanner();
+    }
+  });
   // Close events popup on outside click
   document.addEventListener('click',e=>{
     const popup=document.getElementById('cpEventsPopup');
