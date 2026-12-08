@@ -4050,8 +4050,8 @@ function initListeners(){
   document.getElementById('cpTgEvents').addEventListener('click',e=>{openCpEventsPopup(e.currentTarget);});
   document.getElementById('cpEventsPopupClose').addEventListener('click',closeCpEventsPopup);
   document.getElementById('cpEvAdd').addEventListener('click',addTgEvent);
-  document.getElementById('cpEvStart').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvent();});
-  document.getElementById('cpEvEnd').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvent();});
+  document.getElementById('cpEvStartDay').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvent();});
+  document.getElementById('cpEvEndDay').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvent();});
   document.getElementById('cpEventsList').addEventListener('click',e=>{
     if(e.target.dataset.delTgEvent) deleteTgEvent(e.target.dataset.delTgEvent);
   });
