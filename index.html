@@ -453,8 +453,8 @@ body{
 .cp-th-mr{background:#2e1d44!important;color:#c4a0e8!important;font-weight:700;}
 .cp-th-cw{background:#0d3d6e!important;color:#7dd4f8!important;font-weight:700;}
 .cp-month-sep td{background:#1a1b2e!important;border-top:2px solid var(--border2)!important;padding:2px 8px;font-size:11px;font-weight:600;color:var(--muted);}
-/* Season start separator */
-.cp-row-season-start>td{border-top:3px solid #7dcfff!important;}
+/* Season start separator — only TG columns */
+.cp-tg-season-start{border-top:3px solid #7dcfff!important;}
 /* Vertical game section separators */
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
@@ -2950,7 +2950,7 @@ function renderContentPlanner(){
       const tgSeason=getSeasonForDate('The Gang',ds);
       const mrSeason=getSeasonForDate('Mafia Rivals',ds);
       const cwSeason=getSeasonForDate('Cooking Wars',ds);
-      if(tgSeason&&tgSeason.dayNum===1) dateRowClass+=' cp-row-season-start';
+      const tgSeasonStart=tgSeason&&tgSeason.dayNum===1;
 
       // TG Events chips
       const tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>{
@@ -3006,10 +3006,10 @@ function renderContentPlanner(){
           <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
           ${holidayHtml}
         </td>
-        <td class="cp-section-tg cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
-        <td class="cp-section-tg" style="width:60px;text-align:center;">${tgEvChips}</td>
-        <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
-        <td class="cp-section-tg">${renderPostCards('tgPlanned')}</td>
+        <td class="cp-section-tg cp-sec-first${tgSeasonStart?' cp-tg-season-start':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
+        <td class="cp-section-tg${tgSeasonStart?' cp-tg-season-start':''}" style="width:60px;text-align:center;">${tgEvChips}</td>
+        <td class="cp-section-tg${tgSeasonStart?' cp-tg-season-start':''}">${renderPostCards('tgRecurring')}</td>
+        <td class="cp-section-tg${tgSeasonStart?' cp-tg-season-start':''}">${renderPostCards('tgPlanned')}</td>
         <td class="cp-section-mr cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
         <td class="cp-section-mr">${renderPostCards('mrRecurring')}</td>
         <td class="cp-section-mr">${renderPostCards('mrPlanned')}</td>
