@@ -1586,6 +1586,29 @@ function migrateData(s){
   if(!s.contentPlanner.seasons) s.contentPlanner.seasons=[];
   if(!s.contentPlanner.entries) s.contentPlanner.entries={};
   if(!s.contentPlanner.tgEvents) s.contentPlanner.tgEvents=[];
+  // Seed TG season schedule (Dec 2026 season) only where tgSchedule field is not yet set
+  const TG_S26_SCHEDULE={
+    '2026-12-04':'Card Event 1 18:00 | Season Pass Store 7:00',
+    '2026-12-05':'Seasonal Rewards Promo 19:00',
+    '2026-12-06':'CE Characters 1 19:00',
+    '2026-12-07':'CE Characters 2 19:00',
+    '2026-12-08':'Nations Cup 7:00',
+    '2026-12-10':'Card Event 2 10:00',
+    '2026-12-11':'CE Characters 3 19:00',
+    '2026-12-16':'WGC FINALS START 7:00 | Stars Win 19:00',
+    '2026-12-17':'NC win 8:00',
+    '2026-12-18':'Card Event 3 10:00 | WGC Win 20:00',
+    '2026-12-20':'TOURNAMENT STARTS SOON 19:00',
+    '2026-12-22':'CE Characters 4 19:00',
+    '2026-12-25':'Card Event 4 10:00',
+    '2026-12-27':'CE Characters 5 20:00',
+    '2027-01-01':'BR express 15:00',
+    '2027-01-02':'NEW SEASON 14:00',
+  };
+  Object.entries(TG_S26_SCHEDULE).forEach(([ds,val])=>{
+    if(!s.contentPlanner.entries[ds]) s.contentPlanner.entries[ds]={};
+    if(!s.contentPlanner.entries[ds].tgSchedule) s.contentPlanner.entries[ds].tgSchedule=val;
+  });
   // Fix: if lastSeeded is within 7 days of startDate, it was set on first open — reset to startDate
   s.recurring.forEach(r=>{
     if(r.startDate&&r.lastSeeded){
@@ -2840,6 +2863,7 @@ function renderContentPlanner(){
   // Build header
   const thead=document.getElementById('cpThead');
   thead.innerHTML=`<tr>
+    <th rowspan="2" class="cp-th-tg" style="width:36px;text-align:center;">D#</th>
     <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
     <th rowspan="2" style="min-width:120px;">Global Event</th>
     <th colspan="4" class="cp-th-tg" style="text-align:center;">The Gang</th>
@@ -2847,8 +2871,8 @@ function renderContentPlanner(){
     <th colspan="2" class="cp-th-cw" style="text-align:center;">Cooking Wars</th>
   </tr>
   <tr>
-    <th class="cp-th-tg" style="width:36px;">D#</th>
     <th class="cp-th-tg" style="width:60px;">Events</th>
+    <th class="cp-th-tg" style="min-width:140px;">TG Schedule</th>
     <th class="cp-th-tg" style="min-width:120px;">TG Recurring</th>
     <th class="cp-th-tg" style="min-width:120px;">TG Planned</th>
     <th class="cp-th-mr" style="width:36px;">D#</th>
@@ -2865,7 +2889,7 @@ function renderContentPlanner(){
   for(const {year,month} of months){
     const days=cpDaysInMonth(year,month);
     // Month separator row
-    rows+=`<tr class="cp-month-sep"><td colspan="10">${PL_MON_FULL[month]} ${year}</td></tr>`;
+    rows+=`<tr class="cp-month-sep"><td colspan="11">${PL_MON_FULL[month]} ${year}</td></tr>`;
     for(let d=1;d<=days;d++){
       const ds=`${year}-${p2(month+1)}-${p2(d)}`;
       const jsDay=new Date(year,month,d).getDay(); // 0=Sun,6=Sat
@@ -2927,6 +2951,7 @@ function renderContentPlanner(){
       };
 
       rows+=`<tr class="${dateRowClass}" data-ds="${esc(ds)}">
+        <td class="cp-section-tg" style="width:36px;text-align:center;vertical-align:middle;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
         <td class="${dateCellClass}">
           <div class="cp-date-dow">${dowLabel}</div>
           <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
@@ -2935,8 +2960,8 @@ function renderContentPlanner(){
         <td>
           <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="globalEvent">${esc(entry.globalEvent||'')}</div>
         </td>
-        <td class="cp-section-tg" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
         <td class="cp-section-tg" style="width:60px;text-align:center;vertical-align:top;padding:3px 4px;">${tgEvChips}</td>
+        <td class="cp-section-tg"><div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgSchedule" style="font-size:11px;color:#e0af68;">${esc(entry.tgSchedule||'')}</div></td>
         <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
         <td class="cp-section-tg">${renderPostCards('tgPlanned')}</td>
         <td class="cp-section-mr" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#f7768e')}</td>
