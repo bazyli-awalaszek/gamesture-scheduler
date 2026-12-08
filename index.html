@@ -1392,13 +1392,15 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold mb-1">Obrazek</label>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <input type="file" id="cpPostImgInp" accept="image/*" style="display:none;">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="cpPostImgBtn" style="font-size:11px;">📷 Wybierz obrazek</button>
-            <span id="cpPostImgName" style="font-size:11px;color:var(--muted);"></span>
-            <button type="button" id="cpPostImgClear" style="display:none;background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;">✕</button>
+          <div id="cpPostImgDrop" style="border:1.5px dashed var(--border);border-radius:6px;padding:6px 8px;transition:border-color .15s,background .15s;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <input type="file" id="cpPostImgInp" accept="image/*" style="display:none;">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="cpPostImgBtn" style="font-size:11px;">📷 Wybierz obrazek</button>
+              <span id="cpPostImgName" style="font-size:11px;color:var(--muted);"></span>
+              <button type="button" id="cpPostImgClear" style="display:none;background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;">✕</button>
+            </div>
+            <div id="cpPostImgPreview" style="margin-top:6px;"></div>
           </div>
-          <div id="cpPostImgPreview" style="margin-top:6px;"></div>
         </div>
       </div>
       <div class="modal-footer py-2">
@@ -4082,8 +4084,8 @@ function initListeners(){
     document.getElementById('cpPostImgPreview').innerHTML='';
     document.getElementById('cpPostImgInp').value='';
   });
-  document.getElementById('cpPostImgInp').addEventListener('change',e=>{
-    const file=e.target.files[0];if(!file)return;
+  function _cpLoadImageFile(file){
+    if(!file||!file.type.startsWith('image/'))return;
     const reader=new FileReader();
     reader.onload=ev=>{
       const img=new Image();
@@ -4098,6 +4100,30 @@ function initListeners(){
         document.getElementById('cpPostImgPreview').innerHTML=`<img src="${_cpPostImgData}" style="max-width:200px;max-height:80px;border-radius:4px;border:1px solid var(--border2);object-fit:contain;margin-top:4px;">`;
       };img.src=ev.target.result;
     };reader.readAsDataURL(file);
+  }
+  document.getElementById('cpPostImgInp').addEventListener('change',e=>{
+    _cpLoadImageFile(e.target.files[0]);
+  });
+  const dropZone=document.getElementById('cpPostImgDrop');
+  dropZone.addEventListener('dragover',e=>{
+    if([...e.dataTransfer.types].includes('Files')){
+      e.preventDefault();
+      dropZone.style.borderColor='var(--blue)';
+      dropZone.style.background='rgba(122,162,247,.08)';
+    }
+  });
+  dropZone.addEventListener('dragleave',e=>{
+    if(!dropZone.contains(e.relatedTarget)){
+      dropZone.style.borderColor='';
+      dropZone.style.background='';
+    }
+  });
+  dropZone.addEventListener('drop',e=>{
+    e.preventDefault();
+    dropZone.style.borderColor='';
+    dropZone.style.background='';
+    const file=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));
+    if(file) _cpLoadImageFile(file);
   });
 
   // Content Planner table click delegation (post cards + add post)
