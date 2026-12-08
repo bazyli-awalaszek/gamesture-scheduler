@@ -38,7 +38,8 @@ body{
   font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
   font-size:13px;
   display:grid;
-  grid-template-rows:auto auto 1fr auto;
+  grid-template-rows:auto auto auto 1fr auto;
+  /* row1=header, row2=cp-tabs, row3=links-bar, row4=content(board/cp-panel), row5=historia */
   grid-template-columns:1fr minmax(280px,33%);
   height:100vh;
   overflow:hidden;
@@ -80,7 +81,7 @@ body{
 
 /* ── LINKS BAR ── */
 .links-bar{
-  grid-column:1/-1;grid-row:2;
+  grid-column:1/-1;grid-row:3;
   background:#16161e;border-bottom:1px solid var(--border);
   padding:4px 16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:32px;
 }
@@ -98,7 +99,7 @@ body{
 
 /* ── BOARD ── */
 .board{
-  grid-column:1;grid-row:3;
+  grid-column:1;grid-row:4;
   display:flex;gap:12px;padding:14px;
   overflow-x:auto;overflow-y:auto;
   align-items:flex-start;
@@ -109,7 +110,7 @@ body{
 
 /* ── ONGOING STRIP ── */
 .ong-strip{
-  grid-column:1;grid-row:3;
+  grid-column:1;grid-row:4;
   background:#16161e;border-top:2px solid var(--orange);z-index:50;min-height:46px;
 }
 .ong-hdr{
@@ -137,7 +138,7 @@ body{
 
 /* ── HISTORIA TYGODNIA STRIP ── */
 .historia-strip{
-  grid-column:1/-1;grid-row:4;
+  grid-column:1/-1;grid-row:5;
   background:#16161e;border-top:2px solid #5aa4c8;z-index:50;
 }
 .hist-hdr{
@@ -191,7 +192,7 @@ body{
 
 /* ── SIDEBAR ── */
 .sidebar{
-  grid-column:2;grid-row:3;
+  grid-column:2;grid-row:4;
   background:#16161e;border-left:1px solid var(--border);
   display:flex;flex-direction:column;overflow:hidden;
 }
@@ -418,6 +419,41 @@ body{
 .card-note-view a{color:var(--blue);font-size:13px;cursor:pointer;}
 .card-note-view a:hover{text-decoration:underline;}
 .card-note-ph{color:var(--faint);font-style:italic;}
+/* Content Planner */
+.cp-tabs{grid-column:1/-1;grid-row:2;display:flex;gap:6px;padding:6px 16px;background:#16161e;border-bottom:1px solid var(--border);align-items:center;}
+.cp-tab-btn{font-size:12px;padding:4px 14px;border-radius:5px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.cp-tab-btn.active{background:rgba(122,162,247,.18);color:var(--blue);border-color:var(--blue);font-weight:600;}
+.cp-panel{grid-column:1/-1;grid-row:4/6;display:none;flex-direction:column;overflow:hidden;}
+.cp-panel.active{display:flex;}
+.cp-toolbar{padding:7px 16px;background:#16161e;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.cp-month-lbl{font-size:13px;font-weight:600;color:var(--dark);min-width:220px;text-align:center;}
+.cp-table-wrap{overflow:auto;flex:1;}
+#cpTable{border-collapse:collapse;width:100%;min-width:900px;font-size:12px;}
+#cpTable th{background:#16161e;position:sticky;top:0;z-index:10;padding:5px 7px;border:1px solid var(--border2);color:var(--dark2);font-weight:600;text-align:center;white-space:nowrap;}
+#cpTable td{padding:3px 6px;border:1px solid var(--border);vertical-align:top;min-width:60px;}
+#cpTable .cp-date-cell{min-width:70px;width:70px;text-align:center;vertical-align:middle;padding:4px 5px;}
+.cp-date-dow{font-size:10px;color:var(--muted);}
+.cp-date-num{font-size:13px;font-weight:600;}
+.cp-date-holiday{font-size:9px;color:#c0392b;margin-top:1px;line-height:1.2;}
+.cp-row-past td{background:rgba(0,0,0,.2);}
+.cp-row-past .cp-date-num,.cp-row-past .cp-date-dow{opacity:.5;}
+.cp-row-today td{border-left:3px solid var(--blue)!important;}
+.cp-row-today .cp-date-cell{border-left:3px solid var(--blue)!important;}
+.cp-weekend .cp-date-num,.cp-weekend .cp-date-dow{color:#c0392b!important;}
+.cp-today-num{color:var(--blue)!important;font-weight:700!important;}
+.cp-editable{outline:none;min-height:22px;padding:2px 4px;border-radius:3px;width:100%;display:block;white-space:pre-wrap;word-break:break-word;}
+.cp-editable:focus{background:rgba(122,162,247,.08);outline:1px solid var(--blue);}
+.cp-editable:empty::before{content:'+';color:rgba(86,95,137,.4);pointer-events:none;}
+.cp-day-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;text-align:center;min-width:28px;cursor:default;line-height:1.6;}
+.cp-section-tg{background:rgba(187,154,247,.15)!important;}
+.cp-section-mr{background:rgba(247,118,142,.12)!important;}
+.cp-section-cw{background:rgba(158,206,106,.12)!important;}
+.cp-th-tg{color:#bb9af7!important;}
+.cp-th-mr{color:#f7768e!important;}
+.cp-th-cw{color:#9ece6a!important;}
+.cp-month-sep td{background:#1a1b2e!important;border-top:2px solid var(--border2)!important;padding:2px 8px;font-size:11px;font-weight:600;color:var(--muted);}
+.cp-tooltip{position:relative;}
+.cp-tooltip[title]:hover::after{content:attr(title);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#24283b;border:1px solid var(--border2);color:var(--dark);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:999;pointer-events:none;}
 /* Search */
 .search-toggle-btn{font-size:11px;padding:3px 10px;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;transition:all .1s;}
 .search-toggle-btn.active{background:rgba(122,162,247,.2);color:var(--blue);border-color:var(--blue);}
@@ -759,8 +795,32 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
   </div>
 </div>
 
+<!-- TAB SWITCHER -->
+<div class="cp-tabs">
+  <button class="cp-tab-btn active" id="tabTaskManager">📋 Task Manager</button>
+  <button class="cp-tab-btn" id="tabContentPlanner">📅 Content Planner</button>
+</div>
+
 <!-- LINKS BAR -->
 <div class="links-bar" id="linksBar"></div>
+
+<!-- CONTENT PLANNER PANEL -->
+<div class="cp-panel" id="cpPanel">
+  <div class="cp-toolbar">
+    <button class="btn btn-sm btn-outline-secondary" id="cpPrev">←</button>
+    <span class="cp-month-lbl" id="cpMonthLbl"></span>
+    <button class="btn btn-sm btn-outline-secondary" id="cpNext">→</button>
+    <div style="margin-left:auto;">
+      <button class="btn btn-sm btn-outline-secondary" id="cpSeasons">🗓️ Sezony</button>
+    </div>
+  </div>
+  <div class="cp-table-wrap" id="cpTableWrap">
+    <table id="cpTable">
+      <thead id="cpThead"></thead>
+      <tbody id="cpTbody"></tbody>
+    </table>
+  </div>
+</div>
 
 <!-- BOARD -->
 <div class="board" id="board"></div>
@@ -1147,6 +1207,50 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
   </div>
 </div>
 
+<!-- SEASON MODAL -->
+<div class="modal fade" id="seasonModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h5 class="modal-title fs-6 fw-bold">🗓️ Sezony</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="seasonList" style="margin-bottom:16px;max-height:300px;overflow-y:auto;"></div>
+        <hr style="border-color:var(--border2);margin:12px 0;">
+        <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);">DODAJ SEZON</div>
+        <div class="d-flex gap-2 flex-wrap align-items-end">
+          <div>
+            <label class="form-label" style="font-size:11px;margin-bottom:3px;">Gra</label>
+            <select class="form-select form-select-sm" id="seaGame" style="min-width:140px;">
+              <option value="The Gang">The Gang</option>
+              <option value="Mafia Rivals">Mafia Rivals</option>
+              <option value="Cooking Wars">Cooking Wars</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;margin-bottom:3px;">Nr sezonu</label>
+            <input type="number" class="form-control form-control-sm" id="seaNumber" placeholder="np. 42" style="width:90px;" min="1">
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;margin-bottom:3px;">Data startu (dd/mm/yyyy)</label>
+            <input type="text" class="form-control form-control-sm dm-inp" id="seaStart" placeholder="dd/mm/yyyy" style="width:130px;">
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;margin-bottom:3px;">Tytuł (opcjonalnie)</label>
+            <input type="text" class="form-control form-control-sm" id="seaTitle" placeholder="np. Season of Fire" style="width:160px;">
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;margin-bottom:3px;">Motyw (opcjonalnie)</label>
+            <input type="text" class="form-control form-control-sm" id="seaTheme" placeholder="np. Wild West" style="width:130px;">
+          </div>
+          <button class="btn btn-primary btn-sm" id="seaAdd" style="height:31px;">Dodaj</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- RANKING TABLE MODAL -->
 <div id="rankingModal">
   <div class="ranking-inner">
@@ -1346,6 +1450,9 @@ function migrateData(s){
     s.vacations=s.myVacations.map(v=>({id:v.id||uid(),start:v.from||v.start,end:v.to||v.end,note:v.note||''})).filter(v=>v.start&&v.end);
   }
   if(!s.recurring) s.recurring=[];
+  if(!s.contentPlanner) s.contentPlanner={seasons:[],entries:{}};
+  if(!s.contentPlanner.seasons) s.contentPlanner.seasons=[];
+  if(!s.contentPlanner.entries) s.contentPlanner.entries={};
   // Fix: if lastSeeded is within 7 days of startDate, it was set on first open — reset to startDate
   s.recurring.forEach(r=>{
     if(r.startDate&&r.lastSeeded){
@@ -2536,6 +2643,243 @@ function deleteVacation(id){
 // ═══════════════════════════════════════
 // RECURRING TASKS
 // ═══════════════════════════════════════
+
+// ═══════════════════════════════════════
+// CONTENT PLANNER
+// ═══════════════════════════════════════
+let _cpViewMonth=null; // {year, month} - first month shown (0-based month)
+let _cpScrolledToToday=false;
+
+function cpDaysInMonth(year,month){
+  return new Date(year,month+1,0).getDate();
+}
+
+function getSeasonForDate(game,dateStr){
+  const seasons=(state.contentPlanner.seasons||[]).filter(s=>s.game===game);
+  if(!seasons.length) return null;
+  const [dy,dm,dd]=dateStr.split('-').map(Number);
+  const dDate=new Date(Date.UTC(dy,dm-1,dd));
+  for(const season of seasons){
+    const [sy,sm,sd]=season.startDate.split('-').map(Number);
+    const startDate=new Date(Date.UTC(sy,sm-1,sd));
+    let total,endDate;
+    if(game==='Cooking Wars'){
+      // season = calendar month of startDate
+      total=new Date(Date.UTC(sy,sm,0)).getDate(); // days in that month
+      endDate=new Date(Date.UTC(sy,sm,0)); // last day of month
+    } else {
+      // 30 days
+      total=30;
+      endDate=new Date(Date.UTC(sy,sm-1,sd+29));
+    }
+    if(dDate>=startDate&&dDate<=endDate){
+      const diffMs=dDate-startDate;
+      const dayNum=Math.floor(diffMs/864e5)+1;
+      return {season,dayNum,total};
+    }
+  }
+  return null;
+}
+
+function cpSeasonDayHtml(seasonInfo,color){
+  if(!seasonInfo) return '';
+  const {season,dayNum,total}=seasonInfo;
+  const title=`S${season.number}${season.title?' — '+season.title:''}${season.theme?' ('+season.theme+')':''}`;
+  return `<div class="cp-day-chip cp-tooltip" style="background:${color}22;color:${color};border:1px solid ${color}44;" title="${esc(title)}">${dayNum}</div>`;
+}
+
+function renderContentPlanner(){
+  if(!_cpViewMonth){
+    const now=new Date();
+    _cpViewMonth={year:now.getFullYear(),month:now.getMonth()};
+  }
+  const {year:y1,month:m1}=_cpViewMonth;
+  // Show 2 months
+  const months=[];
+  months.push({year:y1,month:m1});
+  const m2=m1+1>11?0:m1+1;
+  const y2=m1+1>11?y1+1:y1;
+  months.push({year:y2,month:m2});
+
+  // Update label
+  document.getElementById('cpMonthLbl').textContent=`${PL_MON_FULL[m1]} ${y1} – ${PL_MON_FULL[m2]} ${y2}`;
+
+  // Build header
+  const thead=document.getElementById('cpThead');
+  thead.innerHTML=`<tr>
+    <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
+    <th rowspan="2" style="min-width:120px;">Global Event</th>
+    <th colspan="3" class="cp-th-tg" style="text-align:center;">The Gang</th>
+    <th colspan="2" class="cp-th-mr" style="text-align:center;">Mafia Rivals</th>
+    <th colspan="2" class="cp-th-cw" style="text-align:center;">Cooking Wars</th>
+  </tr>
+  <tr>
+    <th class="cp-th-tg" style="width:36px;">D#</th>
+    <th class="cp-th-tg" style="min-width:120px;">TG Recurring</th>
+    <th class="cp-th-tg" style="min-width:120px;">TG Planned</th>
+    <th class="cp-th-mr" style="width:36px;">D#</th>
+    <th class="cp-th-mr" style="min-width:120px;">MR Recurring</th>
+    <th class="cp-th-cw" style="width:36px;">D#</th>
+    <th class="cp-th-cw" style="min-width:120px;">CW Content</th>
+  </tr>`;
+
+  const tbody=document.getElementById('cpTbody');
+  const todayDs=todayStr();
+  const holidays=state.holidays||[];
+  let rows='';
+
+  for(const {year,month} of months){
+    const days=cpDaysInMonth(year,month);
+    // Month separator row
+    rows+=`<tr class="cp-month-sep"><td colspan="9">${PL_MON_FULL[month]} ${year}</td></tr>`;
+    for(let d=1;d<=days;d++){
+      const ds=`${year}-${p2(month+1)}-${p2(d)}`;
+      const jsDay=new Date(year,month,d).getDay(); // 0=Sun,6=Sat
+      const isWeekend=(jsDay===0||jsDay===6);
+      const isToday=ds===todayDs;
+      const isPast=ds<todayDs;
+      const holiday=holidays.find(h=>h.date===ds);
+      const isHoliday=!!holiday;
+
+      const entry=(state.contentPlanner.entries||{})[ds]||{};
+
+      // Date cell
+      const dowLabel=PL_DNI[jsDay];
+      let dateNumClass='cp-date-num';
+      if(isToday) dateNumClass+=' cp-today-num';
+      let dateRowClass='';
+      if(isPast) dateRowClass+=' cp-row-past';
+      if(isToday) dateRowClass+=' cp-row-today';
+      let dateCellClass='cp-date-cell';
+      if(isWeekend||isHoliday) dateCellClass+=' cp-weekend';
+
+      const holidayHtml=isHoliday?`<div class="cp-date-holiday">${esc(holiday.name)}</div>`:'';
+
+      // Season chips
+      const tgSeason=getSeasonForDate('The Gang',ds);
+      const mrSeason=getSeasonForDate('Mafia Rivals',ds);
+      const cwSeason=getSeasonForDate('Cooking Wars',ds);
+
+      rows+=`<tr class="${dateRowClass}" data-ds="${esc(ds)}">
+        <td class="${dateCellClass}">
+          <div class="cp-date-dow">${dowLabel}</div>
+          <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
+          ${holidayHtml}
+        </td>
+        <td class="${isPast?'':''}">
+          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="globalEvent">${esc(entry.globalEvent||'')}</div>
+        </td>
+        <td class="cp-section-tg" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
+        <td class="cp-section-tg">
+          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgRecurring">${esc(entry.tgRecurring||'')}</div>
+        </td>
+        <td class="cp-section-tg">
+          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgPlanned">${esc(entry.tgPlanned||'')}</div>
+        </td>
+        <td class="cp-section-mr" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#f7768e')}</td>
+        <td class="cp-section-mr">
+          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="mrRecurring">${esc(entry.mrRecurring||'')}</div>
+        </td>
+        <td class="cp-section-cw" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#9ece6a')}</td>
+        <td class="cp-section-cw">
+          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="cwContent">${esc(entry.cwContent||'')}</div>
+        </td>
+      </tr>`;
+    }
+  }
+  tbody.innerHTML=rows;
+
+  // Scroll to today if first open
+  if(!_cpScrolledToToday){
+    _cpScrolledToToday=true;
+    setTimeout(()=>{
+      const todayRow=tbody.querySelector(`tr[data-ds="${todayDs}"]`);
+      if(todayRow){
+        todayRow.scrollIntoView({block:'center',behavior:'smooth'});
+      }
+    },50);
+  }
+}
+
+function switchView(view){
+  const isCP=view==='cp';
+  document.getElementById('tabTaskManager').classList.toggle('active',!isCP);
+  document.getElementById('tabContentPlanner').classList.toggle('active',isCP);
+  document.getElementById('cpPanel').classList.toggle('active',isCP);
+  document.getElementById('board').style.display=isCP?'none':'';
+  document.getElementById('historiaStrip').style.display=isCP?'none':'';
+  document.getElementById('linksBar').style.display=isCP?'none':'';
+  document.getElementById('sidebarPanel').style.display=isCP?'none':'';
+  if(isCP){
+    _cpScrolledToToday=false;
+    renderContentPlanner();
+  }
+}
+
+function openSeasonModal(){
+  renderSeasonList();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('seasonModal')).show();
+}
+
+function renderSeasonList(){
+  const seasons=state.contentPlanner.seasons||[];
+  const games=['The Gang','Mafia Rivals','Cooking Wars'];
+  const colors={'The Gang':'#bb9af7','Mafia Rivals':'#f7768e','Cooking Wars':'#9ece6a'};
+  if(!seasons.length){
+    document.getElementById('seasonList').innerHTML='<div style="color:var(--muted);font-size:12px;">Brak sezonów. Dodaj pierwszy sezon poniżej.</div>';
+    return;
+  }
+  let html='';
+  for(const game of games){
+    const gs=seasons.filter(s=>s.game===game);
+    if(!gs.length) continue;
+    const col=colors[game]||'#7aa2f7';
+    html+=`<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:${col};margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;">${esc(game)}</div>`;
+    for(const s of gs){
+      const endStr=s.game==='Cooking Wars'?
+        (()=>{const[sy,sm]=s.startDate.split('-').map(Number);const last=new Date(Date.UTC(sy,sm,0));return `${p2(last.getDate())}/${p2(last.getMonth()+1)}/${last.getFullYear()}`;})():
+        (()=>{const[sy,sm,sd]=s.startDate.split('-').map(Number);const e=new Date(Date.UTC(sy,sm-1,sd+29));return `${p2(e.getDate())}/${p2(e.getMonth()+1)}/${e.getFullYear()}`;})();
+      const[sy,sm,sd]=s.startDate.split('-').map(Number);
+      const startFmt=`${p2(sd)}/${p2(sm)}/${sy}`;
+      html+=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border2);border-radius:5px;margin-bottom:4px;background:var(--card);">
+        <span class="cp-day-chip" style="background:${col}22;color:${col};border:1px solid ${col}44;">S${s.number}</span>
+        <span style="font-size:12px;color:var(--dark);flex:1;">${startFmt} – ${endStr}${s.title?' &nbsp;<span style="color:var(--muted)">'+esc(s.title)+'</span>':''}</span>
+        <button class="btn btn-sm" style="padding:1px 7px;font-size:11px;color:var(--red);border:1px solid var(--border2);background:none;" data-del-season="${esc(s.id)}">✕</button>
+      </div>`;
+    }
+    html+='</div>';
+  }
+  document.getElementById('seasonList').innerHTML=html;
+}
+
+function addSeason(){
+  const game=document.getElementById('seaGame').value;
+  const number=parseInt(document.getElementById('seaNumber').value)||0;
+  const startRaw=document.getElementById('seaStart').value.trim();
+  const title=document.getElementById('seaTitle').value.trim();
+  const theme=document.getElementById('seaTheme').value.trim();
+  if(!number||number<1){alert('Podaj numer sezonu.');return;}
+  const startDate=parseDateInput(startRaw);
+  if(!startDate){alert('Nieprawidłowa data startu. Użyj formatu dd/mm/yyyy.');return;}
+  const id=uid();
+  if(!state.contentPlanner.seasons) state.contentPlanner.seasons=[];
+  state.contentPlanner.seasons.push({id,game,number,startDate,title,theme});
+  save();
+  renderSeasonList();
+  if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+  document.getElementById('seaNumber').value='';
+  document.getElementById('seaStart').value='';
+  document.getElementById('seaTitle').value='';
+  document.getElementById('seaTheme').value='';
+}
+
+function deleteSeason(id){
+  state.contentPlanner.seasons=(state.contentPlanner.seasons||[]).filter(s=>s.id!==id);
+  save();
+  renderSeasonList();
+  if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+}
+
 // SEARCH
 // ═══════════════════════════════════════
 let _searchStatus='all',_searchPeriod='all';
@@ -3274,6 +3618,51 @@ function initListeners(){
   document.getElementById('vacationModal').addEventListener('click',e=>{
     if(e.target.dataset.delVac) deleteVacation(e.target.dataset.delVac);
     if(e.target.dataset.delHoliday) deleteHoliday(e.target.dataset.delHoliday);
+  });
+
+  // Content Planner tabs
+  document.getElementById('tabTaskManager').addEventListener('click',()=>switchView('task'));
+  document.getElementById('tabContentPlanner').addEventListener('click',()=>switchView('cp'));
+
+  // Content Planner nav
+  document.getElementById('cpPrev').addEventListener('click',()=>{
+    if(!_cpViewMonth){const n=new Date();_cpViewMonth={year:n.getFullYear(),month:n.getMonth()};}
+    let{year,month}=_cpViewMonth;
+    month--;if(month<0){month=11;year--;}
+    _cpViewMonth={year,month};_cpScrolledToToday=false;renderContentPlanner();
+  });
+  document.getElementById('cpNext').addEventListener('click',()=>{
+    if(!_cpViewMonth){const n=new Date();_cpViewMonth={year:n.getFullYear(),month:n.getMonth()};}
+    let{year,month}=_cpViewMonth;
+    month++;if(month>11){month=0;year++;}
+    _cpViewMonth={year,month};_cpScrolledToToday=false;renderContentPlanner();
+  });
+  document.getElementById('cpSeasons').addEventListener('click',openSeasonModal);
+
+  // Content Planner cell editing (delegated)
+  document.getElementById('cpTbody').addEventListener('blur',e=>{
+    const el=e.target;
+    if(!el.classList.contains('cp-editable')) return;
+    const ds=el.dataset.ds;
+    const field=el.dataset.field;
+    if(!ds||!field) return;
+    if(!state.contentPlanner.entries) state.contentPlanner.entries={};
+    if(!state.contentPlanner.entries[ds]) state.contentPlanner.entries[ds]={};
+    state.contentPlanner.entries[ds][field]=el.textContent.trim();
+    save();
+  },true);
+  document.getElementById('cpTbody').addEventListener('paste',e=>{
+    if(!e.target.classList.contains('cp-editable')) return;
+    e.preventDefault();
+    const text=e.clipboardData.getData('text/plain');
+    document.execCommand('insertText',false,text);
+  });
+
+  // Season modal events
+  document.getElementById('seaAdd').addEventListener('click',addSeason);
+  document.getElementById('seaStart').addEventListener('keydown',e=>{if(e.key==='Enter')addSeason();});
+  document.getElementById('seasonList').addEventListener('click',e=>{
+    if(e.target.dataset.delSeason) deleteSeason(e.target.dataset.delSeason);
   });
 
   // Recurring
