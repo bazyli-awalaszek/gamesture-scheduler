@@ -459,6 +459,10 @@ body{
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
 #cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;}
+#cpTbody>tr:nth-child(even)>td{background-color:rgba(255,255,255,.025)!important;}
+#cpTbody>tr:nth-child(even)>td.cp-section-tg{background:rgba(26,52,120,.42)!important;}
+#cpTbody>tr:nth-child(even)>td.cp-section-mr{background:rgba(65,42,100,.42)!important;}
+#cpTbody>tr:nth-child(even)>td.cp-section-cw{background:rgba(20,65,120,.42)!important;}
 #cpTbody>tr>td.cp-date-cell{padding:3px 5px;}
 .cp-tooltip{position:relative;}
 .cp-tooltip[title]:hover::after{content:attr(title);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#24283b;border:1px solid var(--border2);color:var(--dark);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:999;pointer-events:none;}
