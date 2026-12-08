@@ -445,13 +445,20 @@ body{
 .cp-editable:focus{background:rgba(122,162,247,.08);outline:1px solid var(--blue);}
 .cp-editable:empty::before{content:'+';color:rgba(86,95,137,.4);pointer-events:none;}
 .cp-day-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;text-align:center;min-width:28px;cursor:default;line-height:1.6;}
-.cp-section-tg{background:rgba(187,154,247,.15)!important;}
-.cp-section-mr{background:rgba(247,118,142,.12)!important;}
-.cp-section-cw{background:rgba(158,206,106,.12)!important;}
-.cp-th-tg{color:#bb9af7!important;}
-.cp-th-mr{color:#f7768e!important;}
-.cp-th-cw{color:#9ece6a!important;}
+.cp-section-tg{background:rgba(26,52,100,.35)!important;}
+.cp-section-mr{background:rgba(65,42,90,.35)!important;}
+.cp-section-cw{background:rgba(20,65,105,.35)!important;}
+.cp-th-tg{background:#0f2255!important;color:#9db8f0!important;font-weight:700;}
+.cp-th-mr{background:#2e1d44!important;color:#c4a0e8!important;font-weight:700;}
+.cp-th-cw{background:#0d3d6e!important;color:#7dd4f8!important;font-weight:700;}
 .cp-month-sep td{background:#1a1b2e!important;border-top:2px solid var(--border2)!important;padding:2px 8px;font-size:11px;font-weight:600;color:var(--muted);}
+/* Season start separator */
+.cp-row-season-start>td{border-top:3px solid #7dcfff!important;}
+/* Vertical game section separators */
+.cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
+/* Equal row heights – all cells top-aligned, no forced height differences */
+#cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;}
+#cpTbody>tr>td.cp-date-cell{padding:3px 5px;}
 .cp-tooltip{position:relative;}
 .cp-tooltip[title]:hover::after{content:attr(title);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#24283b;border:1px solid var(--border2);color:var(--dark);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:999;pointer-events:none;}
 
@@ -462,8 +469,10 @@ body{
 .cp-cell-posts{display:flex;flex-direction:column;gap:3px;min-height:20px;}
 .cp-post-card{background:#1a1b26;border:1px solid var(--border);border-radius:5px;padding:4px 6px;cursor:pointer;position:relative;}
 .cp-post-card:hover{border-color:var(--blue);}
-.cp-post-header{display:flex;align-items:center;gap:5px;margin-bottom:2px;}
-.cp-post-time{font-size:10px;color:var(--muted);min-width:35px;}
+.cp-post-header{display:flex;align-items:center;gap:4px;margin-bottom:2px;}
+.cp-post-drag-handle{font-size:11px;color:var(--muted);cursor:grab;line-height:1;padding:0 1px;flex-shrink:0;user-select:none;}
+.cp-post-drag-handle:active{cursor:grabbing;}
+.cp-post-time{font-size:10px;color:var(--muted);min-width:30px;}
 .cp-post-title{font-size:11px;color:var(--fg);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cp-post-thumb{width:100%;max-height:40px;object-fit:cover;border-radius:3px;margin-bottom:3px;}
 .cp-post-actions{display:flex;gap:2px;margin-top:3px;}
@@ -2867,19 +2876,19 @@ function renderContentPlanner(){
   thead.innerHTML=`<tr>
     <th rowspan="2" style="min-width:120px;">Global Event</th>
     <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
-    <th rowspan="2" class="cp-th-tg" style="width:36px;text-align:center;">D#</th>
-    <th colspan="4" class="cp-th-tg" style="text-align:center;">The Gang</th>
-    <th colspan="2" class="cp-th-mr" style="text-align:center;">Mafia Rivals</th>
-    <th colspan="2" class="cp-th-cw" style="text-align:center;">Cooking Wars</th>
+    <th rowspan="2" class="cp-th-tg cp-sec-first" style="width:36px;text-align:center;">D#</th>
+    <th colspan="3" class="cp-th-tg" style="text-align:center;">The Gang</th>
+    <th colspan="3" class="cp-th-mr cp-sec-first" style="text-align:center;">Mafia Rivals</th>
+    <th colspan="2" class="cp-th-cw cp-sec-first" style="text-align:center;">Cooking Wars</th>
   </tr>
   <tr>
     <th class="cp-th-tg" style="width:60px;">Events</th>
-    <th class="cp-th-tg" style="min-width:140px;">TG Schedule</th>
     <th class="cp-th-tg" style="min-width:120px;">TG Recurring</th>
     <th class="cp-th-tg" style="min-width:120px;">TG Planned</th>
-    <th class="cp-th-mr" style="width:36px;">D#</th>
+    <th class="cp-th-mr cp-sec-first" style="width:36px;">D#</th>
     <th class="cp-th-mr" style="min-width:120px;">MR Recurring</th>
-    <th class="cp-th-cw" style="width:36px;">D#</th>
+    <th class="cp-th-mr" style="min-width:120px;">MR Planned</th>
+    <th class="cp-th-cw cp-sec-first" style="width:36px;">D#</th>
     <th class="cp-th-cw" style="min-width:120px;">CW Content</th>
   </tr>`;
 
@@ -2919,6 +2928,7 @@ function renderContentPlanner(){
       const tgSeason=getSeasonForDate('The Gang',ds);
       const mrSeason=getSeasonForDate('Mafia Rivals',ds);
       const cwSeason=getSeasonForDate('Cooking Wars',ds);
+      if(tgSeason&&tgSeason.dayNum===1) dateRowClass+=' cp-row-season-start';
 
       // TG Events chips
       const tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>{
@@ -2930,15 +2940,15 @@ function renderContentPlanner(){
       }).join('<br>');
 
       // Post cards helper
-      const renderPostCards=(colKey)=>{
+      const renderPostCards=(colKey,secClass='')=>{
         const posts=((entry.posts||{})[colKey])||[];
         const cards=posts.map(p=>{
           const timeHtml=`<span class="cp-post-time">${esc(p.time||'')}</span>`;
           const titleText=p.title||(p.content?p.content.slice(0,30):'');
-          const titleHtml=`<span class="cp-post-title" style="color:var(--dark2)">${titleText?esc(titleText):'<span style="color:var(--muted);font-style:italic">post</span>'}</span>`;
+          const titleHtml=`<span class="cp-post-title">${titleText?esc(titleText):'<span style="color:var(--muted);font-style:italic">post</span>'}</span>`;
           const thumbHtml=p.imageData?`<div><img class="cp-post-thumb" src="${p.imageData}" alt=""></div>`:'';
           return`<div class="cp-post-card" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">
-            <div class="cp-post-header">${timeHtml}${titleHtml}</div>
+            <div class="cp-post-header"><span class="cp-post-drag-handle">⠿</span>${timeHtml}${titleHtml}</div>
             ${thumbHtml}
             <div class="cp-post-actions">
               <button class="cp-post-btn-content" data-action="cp-copy-content" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}" title="Kopiuj treść">📋</button>
@@ -2961,37 +2971,59 @@ function renderContentPlanner(){
           <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
           ${holidayHtml}
         </td>
-        <td class="cp-section-tg" style="width:36px;text-align:center;vertical-align:middle;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
-        <td class="cp-section-tg" style="width:60px;text-align:center;vertical-align:top;padding:3px 4px;">${tgEvChips}</td>
-        <td class="cp-section-tg"><div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgSchedule" style="font-size:11px;color:#e0af68;">${esc(entry.tgSchedule||'')}</div></td>
+        <td class="cp-section-tg cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
+        <td class="cp-section-tg" style="width:60px;text-align:center;">${tgEvChips}</td>
         <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
         <td class="cp-section-tg">${renderPostCards('tgPlanned')}</td>
-        <td class="cp-section-mr" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#f7768e')}</td>
+        <td class="cp-section-mr cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
         <td class="cp-section-mr">${renderPostCards('mrRecurring')}</td>
-        <td class="cp-section-cw" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#9ece6a')}</td>
+        <td class="cp-section-mr">${renderPostCards('mrPlanned')}</td>
+        <td class="cp-section-cw cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#7dd4f8')}</td>
         <td class="cp-section-cw">${renderPostCards('cwContent')}</td>
       </tr>`;
     }
   }
   tbody.innerHTML=rows;
 
-  // Init Sortable on post containers
+  // Init Sortable on post containers (cross-day drag within same column)
   tbody.querySelectorAll('.cp-cell-posts').forEach(container=>{
-    const ds=container.dataset.postsDs;
-    const col=container.dataset.postsCol;
     Sortable.create(container,{
+      group:container.dataset.postsCol,
       animation:120,
       ghostClass:'sortable-ghost',
-      onEnd(){
-        const ids=[...container.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
-        if(!state.contentPlanner.entries[ds]) return;
-        const entry2=state.contentPlanner.entries[ds];
-        const postsMap=(entry2.posts||{})[col]||[];
-        const byId={};postsMap.forEach(p=>byId[p.id]=p);
-        const reordered=ids.map(id=>byId[id]).filter(Boolean);
-        if(!entry2.posts)entry2.posts={};
-        entry2.posts[col]=reordered;
-        save();
+      handle:'.cp-post-drag-handle',
+      onEnd(evt){
+        const fromDs=evt.from.dataset.postsDs;
+        const fromCol=evt.from.dataset.postsCol;
+        const toDs=evt.to.dataset.postsDs;
+        const toCol=evt.to.dataset.postsCol;
+        const movedId=evt.item.dataset.postId;
+        if(fromDs===toDs&&fromCol===toCol){
+          // Same cell: reorder
+          const ids=[...evt.to.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
+          const e2=state.contentPlanner.entries[fromDs];
+          if(!e2?.posts?.[fromCol])return;
+          const byId={};e2.posts[fromCol].forEach(p=>byId[p.id]=p);
+          e2.posts[fromCol]=ids.map(id=>byId[id]).filter(Boolean);
+          save();
+        }else{
+          // Cross-cell: move post to another day
+          const fromEntry=state.contentPlanner.entries[fromDs];
+          if(!fromEntry?.posts?.[fromCol])return;
+          const movedPost=fromEntry.posts[fromCol].find(p=>p.id===movedId);
+          if(!movedPost)return;
+          fromEntry.posts[fromCol]=fromEntry.posts[fromCol].filter(p=>p.id!==movedId);
+          if(!state.contentPlanner.entries[toDs])state.contentPlanner.entries[toDs]={};
+          const toEntry=state.contentPlanner.entries[toDs];
+          if(!toEntry.posts)toEntry.posts={};
+          if(!toEntry.posts[toCol])toEntry.posts[toCol]=[];
+          const toIds=[...evt.to.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
+          const idx=toIds.indexOf(movedId);
+          if(idx>=0)toEntry.posts[toCol].splice(idx,0,movedPost);
+          else toEntry.posts[toCol].push(movedPost);
+          save();
+          setTimeout(()=>renderContentPlanner(),0);
+        }
       }
     });
   });
