@@ -1332,9 +1332,11 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
         <option value="BRX">BRX – Bank Robbery</option>
       </select>
       <div style="display:flex;gap:5px;align-items:center;">
-        <input type="text" id="cpEvStart" class="form-control form-control-sm dm-inp" placeholder="od dd/mm/yyyy" style="flex:1;font-size:11px;">
+        <span style="color:var(--muted);font-size:11px;">D</span>
+        <input type="number" id="cpEvStartDay" class="form-control form-control-sm" placeholder="1" min="1" max="90" style="width:58px;font-size:11px;">
         <span style="color:var(--muted);font-size:11px;">–</span>
-        <input type="text" id="cpEvEnd" class="form-control form-control-sm dm-inp" placeholder="do dd/mm/yyyy" style="flex:1;font-size:11px;">
+        <span style="color:var(--muted);font-size:11px;">D</span>
+        <input type="number" id="cpEvEndDay" class="form-control form-control-sm" placeholder="30" min="1" max="90" style="width:58px;font-size:11px;">
       </div>
       <button id="cpEvAdd" class="btn btn-primary btn-sm" style="font-size:11px;">Dodaj</button>
     </div>
@@ -2863,9 +2865,9 @@ function renderContentPlanner(){
   // Build header
   const thead=document.getElementById('cpThead');
   thead.innerHTML=`<tr>
-    <th rowspan="2" class="cp-th-tg" style="width:36px;text-align:center;">D#</th>
-    <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
     <th rowspan="2" style="min-width:120px;">Global Event</th>
+    <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
+    <th rowspan="2" class="cp-th-tg" style="width:36px;text-align:center;">D#</th>
     <th colspan="4" class="cp-th-tg" style="text-align:center;">The Gang</th>
     <th colspan="2" class="cp-th-mr" style="text-align:center;">Mafia Rivals</th>
     <th colspan="2" class="cp-th-cw" style="text-align:center;">Cooking Wars</th>
@@ -2951,15 +2953,15 @@ function renderContentPlanner(){
       };
 
       rows+=`<tr class="${dateRowClass}" data-ds="${esc(ds)}">
-        <td class="cp-section-tg" style="width:36px;text-align:center;vertical-align:middle;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
+        <td>
+          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="globalEvent">${esc(entry.globalEvent||'')}</div>
+        </td>
         <td class="${dateCellClass}">
           <div class="cp-date-dow">${dowLabel}</div>
           <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
           ${holidayHtml}
         </td>
-        <td>
-          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="globalEvent">${esc(entry.globalEvent||'')}</div>
-        </td>
+        <td class="cp-section-tg" style="width:36px;text-align:center;vertical-align:middle;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
         <td class="cp-section-tg" style="width:60px;text-align:center;vertical-align:top;padding:3px 4px;">${tgEvChips}</td>
         <td class="cp-section-tg"><div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgSchedule" style="font-size:11px;color:#e0af68;">${esc(entry.tgSchedule||'')}</div></td>
         <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
@@ -3103,32 +3105,45 @@ function closeCpEventsPopup(){
 }
 function renderCpEventsList(){
   const list=document.getElementById('cpEventsList');if(!list)return;
-  const events=(state.contentPlanner.tgEvents||[]).slice().sort((a,b)=>a.startDate.localeCompare(b.startDate));
+  const events=(state.contentPlanner.tgEvents||[]).slice().sort((a,b)=>(a.startDay||0)-(b.startDay||0)||(a.startDate||'').localeCompare(b.startDate||''));
   if(!events.length){
     list.innerHTML='<div style="font-size:11px;color:var(--muted);font-style:italic;padding:2px 0">Brak eventów</div>';
     return;
   }
   list.innerHTML=events.map(ev=>{
     const cfg=TG_EVENT_TYPES[ev.type]||{label:ev.type,color:'#565f89'};
+    const range=ev.startDay!=null?`D${ev.startDay}–D${ev.endDay}`:`${fmtDate(ev.startDate)}–${fmtDate(ev.endDate)}`;
     return`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;">
       <span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>
-      <span style="color:var(--dark2);flex:1;">${fmtDate(ev.startDate)} – ${fmtDate(ev.endDate)}</span>
+      <span style="color:var(--dark2);flex:1;">${range}</span>
       <button style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;" data-del-tg-event="${esc(ev.id)}">✕</button>
     </div>`;
   }).join('');
 }
+function _cpDayOffset(startDateStr,n){
+  const[sy,sm,sd]=startDateStr.split('-').map(Number);
+  const d=new Date(Date.UTC(sy,sm-1,sd));
+  d.setUTCDate(d.getUTCDate()+n);
+  return`${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}`;
+}
 function addTgEvent(){
   const type=document.getElementById('cpEvTypeSelect').value;
-  const startDate=parseDateInput(document.getElementById('cpEvStart').value);
-  const endDate=parseDateInput(document.getElementById('cpEvEnd').value);
-  if(!startDate||!endDate){alert('Podaj daty w formacie dd/mm/yyyy.');return;}
-  if(endDate<startDate){alert('Data końca nie może być wcześniejsza od daty startu.');return;}
+  const startDay=parseInt(document.getElementById('cpEvStartDay').value,10);
+  const endDay=parseInt(document.getElementById('cpEvEndDay').value,10);
+  if(!type||isNaN(startDay)||isNaN(endDay)||startDay<1||endDay<startDay){
+    alert('Podaj prawidłowe numery dni sezonu (D od – D do).');return;
+  }
+  const tgSeasons=(state.contentPlanner.seasons||[]).filter(s=>s.game==='The Gang').sort((a,b)=>b.startDate.localeCompare(a.startDate));
+  if(!tgSeasons.length){alert('Najpierw dodaj sezon The Gang w sekcji 🗓️ Sezony.');return;}
+  const seasonStart=tgSeasons[0].startDate;
+  const startDate=_cpDayOffset(seasonStart,startDay-1);
+  const endDate=_cpDayOffset(seasonStart,endDay-1);
   if(!state.contentPlanner.tgEvents) state.contentPlanner.tgEvents=[];
-  state.contentPlanner.tgEvents.push({id:uid(),type,startDate,endDate});
+  state.contentPlanner.tgEvents.push({id:uid(),type,startDate,endDate,startDay,endDay});
   save();
   renderCpEventsList();
-  document.getElementById('cpEvStart').value='';
-  document.getElementById('cpEvEnd').value='';
+  document.getElementById('cpEvStartDay').value='';
+  document.getElementById('cpEvEndDay').value='';
   if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
 }
 function deleteTgEvent(id){
