@@ -454,6 +454,42 @@ body{
 .cp-month-sep td{background:#1a1b2e!important;border-top:2px solid var(--border2)!important;padding:2px 8px;font-size:11px;font-weight:600;color:var(--muted);}
 .cp-tooltip{position:relative;}
 .cp-tooltip[title]:hover::after{content:attr(title);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#24283b;border:1px solid var(--border2);color:var(--dark);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:999;pointer-events:none;}
+
+/* TG Event chips */
+.cp-ev-chip{display:inline-block;border-radius:3px;padding:1px 4px;font-size:9px;font-weight:700;color:#fff;margin:1px 0;white-space:nowrap;}
+
+/* Post cards */
+.cp-cell-posts{display:flex;flex-direction:column;gap:3px;min-height:20px;}
+.cp-post-card{background:#1a1b26;border:1px solid var(--border);border-radius:5px;padding:4px 6px;cursor:pointer;position:relative;}
+.cp-post-card:hover{border-color:var(--blue);}
+.cp-post-header{display:flex;align-items:center;gap:5px;margin-bottom:2px;}
+.cp-post-time{font-size:10px;color:var(--muted);min-width:35px;}
+.cp-post-title{font-size:11px;color:var(--fg);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cp-post-thumb{width:100%;max-height:40px;object-fit:cover;border-radius:3px;margin-bottom:3px;}
+.cp-post-actions{display:flex;gap:2px;margin-top:3px;}
+.cp-post-btn-content,.cp-post-btn-fb,.cp-post-btn-dc,.cp-post-btn-tw{
+  background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:3px;
+  color:var(--fg);cursor:pointer;font-size:9px;font-weight:700;padding:1px 5px;
+}
+.cp-post-btn-fb{color:#1877f2;}
+.cp-post-btn-dc{color:#5865f2;}
+.cp-post-btn-tw{color:#1d9bf0;}
+.cp-post-btn-content:hover,.cp-post-btn-fb:hover,.cp-post-btn-dc:hover,.cp-post-btn-tw:hover{
+  background:rgba(255,255,255,.12);
+}
+.cp-add-post-btn{
+  display:block;width:100%;background:none;border:1px dashed var(--border);border-radius:4px;
+  color:var(--muted);cursor:pointer;font-size:10px;padding:2px 0;margin-top:2px;text-align:center;
+}
+.cp-add-post-btn:hover{border-color:var(--blue);color:var(--blue);}
+
+/* TG Events popup */
+#cpEventsPopup{
+  position:fixed;z-index:9999;background:#1f2335;border:1px solid var(--border);
+  border-radius:8px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.7);min-width:300px;
+  display:none;
+}
+
 /* Search */
 .search-toggle-btn{font-size:11px;padding:3px 10px;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;transition:all .1s;}
 .search-toggle-btn.active{background:rgba(122,162,247,.2);color:var(--blue);border-color:var(--blue);}
@@ -810,7 +846,8 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
     <button class="btn btn-sm btn-outline-secondary" id="cpPrev">←</button>
     <span class="cp-month-lbl" id="cpMonthLbl"></span>
     <button class="btn btn-sm btn-outline-secondary" id="cpNext">→</button>
-    <div style="margin-left:auto;">
+    <div style="margin-left:auto;display:flex;gap:6px;">
+      <button class="btn btn-sm btn-outline-secondary" id="cpTgEvents">⚡ Events</button>
       <button class="btn btn-sm btn-outline-secondary" id="cpSeasons">🗓️ Sezony</button>
     </div>
   </div>
@@ -1276,6 +1313,92 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
   <div id="rankingScreenshotContent"></div>
 </div>
 
+<!-- TG Events Popup -->
+<div id="cpEventsPopup">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <span style="font-size:12px;font-weight:700;color:var(--dark);">⚡ TG Events</span>
+    <button id="cpEventsPopupClose" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:0 2px;line-height:1;">✕</button>
+  </div>
+  <div id="cpEventsList" style="margin-bottom:10px;max-height:200px;overflow-y:auto;"></div>
+  <div style="border-top:1px solid var(--border);padding-top:10px;">
+    <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;">Dodaj event</div>
+    <div style="display:flex;flex-direction:column;gap:5px;">
+      <select id="cpEvTypeSelect" class="form-select form-select-sm" style="font-size:11px;">
+        <option value="BRQ">BRQ – Bank Robbery Express</option>
+        <option value="RST">RST – Rising Stars Tourney</option>
+        <option value="WGC">WGC – World Gang Championship</option>
+        <option value="GNC">GNC – Gang Nations Cup</option>
+        <option value="T">T – Tournament</option>
+        <option value="BRX">BRX – Bank Robbery</option>
+      </select>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <input type="text" id="cpEvStart" class="form-control form-control-sm dm-inp" placeholder="od dd/mm/yyyy" style="flex:1;font-size:11px;">
+        <span style="color:var(--muted);font-size:11px;">–</span>
+        <input type="text" id="cpEvEnd" class="form-control form-control-sm dm-inp" placeholder="do dd/mm/yyyy" style="flex:1;font-size:11px;">
+      </div>
+      <button id="cpEvAdd" class="btn btn-primary btn-sm" style="font-size:11px;">Dodaj</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CP Post -->
+<div class="modal fade" id="cpPostModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h5 class="modal-title fs-6 fw-bold">📝 Post</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cpPostDs">
+        <input type="hidden" id="cpPostCol">
+        <input type="hidden" id="cpPostId">
+        <div class="row g-2 mb-2">
+          <div class="col-auto">
+            <label class="form-label small fw-semibold mb-1">Czas</label>
+            <input type="text" class="form-control form-control-sm" id="cpPostTime" placeholder="HH:MM" style="width:80px;">
+          </div>
+          <div class="col">
+            <label class="form-label small fw-semibold mb-1">Tytuł</label>
+            <input type="text" class="form-control form-control-sm" id="cpPostTitle" placeholder="Nazwa postu">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Treść</label>
+          <textarea class="form-control form-control-sm" id="cpPostContent" rows="4" placeholder="Treść posta..."></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Link Facebook</label>
+          <input type="text" class="form-control form-control-sm" id="cpPostFbLink" placeholder="https://facebook.com/...">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Link Discord</label>
+          <input type="text" class="form-control form-control-sm" id="cpPostDcLink" placeholder="https://discord.com/...">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Link X/Twitter</label>
+          <input type="text" class="form-control form-control-sm" id="cpPostTwLink" placeholder="https://x.com/...">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Obrazek</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="file" id="cpPostImgInp" accept="image/*" style="display:none;">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="cpPostImgBtn" style="font-size:11px;">📷 Wybierz obrazek</button>
+            <span id="cpPostImgName" style="font-size:11px;color:var(--muted);"></span>
+            <button type="button" id="cpPostImgClear" style="display:none;background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;">✕</button>
+          </div>
+          <div id="cpPostImgPreview" style="margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-danger btn-sm me-auto" id="cpPostDelete" style="display:none;">Usuń post</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Anuluj</button>
+        <button type="button" class="btn btn-primary btn-sm" id="cpPostSave">Zapisz</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 'use strict';
@@ -1292,6 +1415,15 @@ const DEFAULT_GAMES=[
   {name:'Daily Pipeline',  icon:'⚡', color:'#2ac3de', daily:true},
 ];
 const PERSON_COLORS={Bazi:'#6366f1',Yahu:'#a855f7',Sean:'#38bdf8'};
+
+const TG_EVENT_TYPES={
+  BRQ:{label:'BRQ',color:'#3d59a1'},
+  RST:{label:'RST',color:'#f7768e'},
+  WGC:{label:'WGC',color:'#1a2448'},
+  GNC:{label:'GNC',color:'#2d5fa6'},
+  T:  {label:'T',  color:'#e0af68'},
+  BRX:{label:'BRX',color:'#9ece6a'},
+};
 
 // Dark-mode note colors — user palette
 const NOTE_COLORS=[
@@ -1453,6 +1585,7 @@ function migrateData(s){
   if(!s.contentPlanner) s.contentPlanner={seasons:[],entries:{}};
   if(!s.contentPlanner.seasons) s.contentPlanner.seasons=[];
   if(!s.contentPlanner.entries) s.contentPlanner.entries={};
+  if(!s.contentPlanner.tgEvents) s.contentPlanner.tgEvents=[];
   // Fix: if lastSeeded is within 7 days of startDate, it was set on first open — reset to startDate
   s.recurring.forEach(r=>{
     if(r.startDate&&r.lastSeeded){
@@ -2709,12 +2842,13 @@ function renderContentPlanner(){
   thead.innerHTML=`<tr>
     <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
     <th rowspan="2" style="min-width:120px;">Global Event</th>
-    <th colspan="3" class="cp-th-tg" style="text-align:center;">The Gang</th>
+    <th colspan="4" class="cp-th-tg" style="text-align:center;">The Gang</th>
     <th colspan="2" class="cp-th-mr" style="text-align:center;">Mafia Rivals</th>
     <th colspan="2" class="cp-th-cw" style="text-align:center;">Cooking Wars</th>
   </tr>
   <tr>
     <th class="cp-th-tg" style="width:36px;">D#</th>
+    <th class="cp-th-tg" style="width:60px;">Events</th>
     <th class="cp-th-tg" style="min-width:120px;">TG Recurring</th>
     <th class="cp-th-tg" style="min-width:120px;">TG Planned</th>
     <th class="cp-th-mr" style="width:36px;">D#</th>
@@ -2731,7 +2865,7 @@ function renderContentPlanner(){
   for(const {year,month} of months){
     const days=cpDaysInMonth(year,month);
     // Month separator row
-    rows+=`<tr class="cp-month-sep"><td colspan="9">${PL_MON_FULL[month]} ${year}</td></tr>`;
+    rows+=`<tr class="cp-month-sep"><td colspan="10">${PL_MON_FULL[month]} ${year}</td></tr>`;
     for(let d=1;d<=days;d++){
       const ds=`${year}-${p2(month+1)}-${p2(d)}`;
       const jsDay=new Date(year,month,d).getDay(); // 0=Sun,6=Sat
@@ -2760,34 +2894,80 @@ function renderContentPlanner(){
       const mrSeason=getSeasonForDate('Mafia Rivals',ds);
       const cwSeason=getSeasonForDate('Cooking Wars',ds);
 
+      // TG Events chips
+      const tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>{
+        return ev.startDate<=ds&&ev.endDate>=ds;
+      });
+      const tgEvChips=tgEvents.map(ev=>{
+        const cfg=TG_EVENT_TYPES[ev.type]||{label:ev.type,color:'#565f89'};
+        return`<span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>`;
+      }).join('<br>');
+
+      // Post cards helper
+      const renderPostCards=(colKey)=>{
+        const posts=((entry.posts||{})[colKey])||[];
+        const cards=posts.map(p=>{
+          const timeHtml=`<span class="cp-post-time">${esc(p.time||'')}</span>`;
+          const titleText=p.title||(p.content?p.content.slice(0,30):'');
+          const titleHtml=`<span class="cp-post-title" style="color:var(--dark2)">${titleText?esc(titleText):'<span style="color:var(--muted);font-style:italic">post</span>'}</span>`;
+          const thumbHtml=p.imageData?`<div><img class="cp-post-thumb" src="${p.imageData}" alt=""></div>`:'';
+          return`<div class="cp-post-card" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">
+            <div class="cp-post-header">${timeHtml}${titleHtml}</div>
+            ${thumbHtml}
+            <div class="cp-post-actions">
+              <button class="cp-post-btn-content" data-action="cp-copy-content" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}" title="Kopiuj treść">📋</button>
+              <button class="cp-post-btn-fb" data-action="cp-copy-fb" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">FB</button>
+              <button class="cp-post-btn-dc" data-action="cp-copy-dc" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">DC</button>
+              <button class="cp-post-btn-tw" data-action="cp-copy-tw" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">X</button>
+            </div>
+          </div>`;
+        }).join('');
+        return`<div class="cp-cell-posts" data-posts-ds="${esc(ds)}" data-posts-col="${esc(colKey)}">${cards}</div>
+          <button class="cp-add-post-btn" data-action="cp-add-post" data-ds="${esc(ds)}" data-col="${esc(colKey)}">+ post</button>`;
+      };
+
       rows+=`<tr class="${dateRowClass}" data-ds="${esc(ds)}">
         <td class="${dateCellClass}">
           <div class="cp-date-dow">${dowLabel}</div>
           <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
           ${holidayHtml}
         </td>
-        <td class="${isPast?'':''}">
+        <td>
           <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="globalEvent">${esc(entry.globalEvent||'')}</div>
         </td>
         <td class="cp-section-tg" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#bb9af7')}</td>
-        <td class="cp-section-tg">
-          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgRecurring">${esc(entry.tgRecurring||'')}</div>
-        </td>
-        <td class="cp-section-tg">
-          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="tgPlanned">${esc(entry.tgPlanned||'')}</div>
-        </td>
+        <td class="cp-section-tg" style="width:60px;text-align:center;vertical-align:top;padding:3px 4px;">${tgEvChips}</td>
+        <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
+        <td class="cp-section-tg">${renderPostCards('tgPlanned')}</td>
         <td class="cp-section-mr" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#f7768e')}</td>
-        <td class="cp-section-mr">
-          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="mrRecurring">${esc(entry.mrRecurring||'')}</div>
-        </td>
+        <td class="cp-section-mr">${renderPostCards('mrRecurring')}</td>
         <td class="cp-section-cw" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#9ece6a')}</td>
-        <td class="cp-section-cw">
-          <div class="cp-editable" contenteditable="true" data-ds="${esc(ds)}" data-field="cwContent">${esc(entry.cwContent||'')}</div>
-        </td>
+        <td class="cp-section-cw">${renderPostCards('cwContent')}</td>
       </tr>`;
     }
   }
   tbody.innerHTML=rows;
+
+  // Init Sortable on post containers
+  tbody.querySelectorAll('.cp-cell-posts').forEach(container=>{
+    const ds=container.dataset.postsDs;
+    const col=container.dataset.postsCol;
+    Sortable.create(container,{
+      animation:120,
+      ghostClass:'sortable-ghost',
+      onEnd(){
+        const ids=[...container.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
+        if(!state.contentPlanner.entries[ds]) return;
+        const entry2=state.contentPlanner.entries[ds];
+        const postsMap=(entry2.posts||{})[col]||[];
+        const byId={};postsMap.forEach(p=>byId[p.id]=p);
+        const reordered=ids.map(id=>byId[id]).filter(Boolean);
+        if(!entry2.posts)entry2.posts={};
+        entry2.posts[col]=reordered;
+        save();
+      }
+    });
+  });
 
   // Scroll to today if first open
   if(!_cpScrolledToToday){
@@ -2878,6 +3058,163 @@ function deleteSeason(id){
   save();
   renderSeasonList();
   if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+}
+
+// ═══════════════════════════════════════
+// TG EVENTS POPUP
+// ═══════════════════════════════════════
+function openCpEventsPopup(anchor){
+  const popup=document.getElementById('cpEventsPopup');
+  renderCpEventsList();
+  popup.style.display='block';
+  const r=anchor.getBoundingClientRect();
+  const pw=popup.offsetWidth||320;
+  const left=Math.min(r.left,window.innerWidth-pw-10);
+  popup.style.left=Math.max(4,left)+'px';
+  popup.style.top=(r.bottom+6)+'px';
+}
+function closeCpEventsPopup(){
+  document.getElementById('cpEventsPopup').style.display='none';
+}
+function renderCpEventsList(){
+  const list=document.getElementById('cpEventsList');if(!list)return;
+  const events=(state.contentPlanner.tgEvents||[]).slice().sort((a,b)=>a.startDate.localeCompare(b.startDate));
+  if(!events.length){
+    list.innerHTML='<div style="font-size:11px;color:var(--muted);font-style:italic;padding:2px 0">Brak eventów</div>';
+    return;
+  }
+  list.innerHTML=events.map(ev=>{
+    const cfg=TG_EVENT_TYPES[ev.type]||{label:ev.type,color:'#565f89'};
+    return`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;">
+      <span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>
+      <span style="color:var(--dark2);flex:1;">${fmtDate(ev.startDate)} – ${fmtDate(ev.endDate)}</span>
+      <button style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;" data-del-tg-event="${esc(ev.id)}">✕</button>
+    </div>`;
+  }).join('');
+}
+function addTgEvent(){
+  const type=document.getElementById('cpEvTypeSelect').value;
+  const startDate=parseDateInput(document.getElementById('cpEvStart').value);
+  const endDate=parseDateInput(document.getElementById('cpEvEnd').value);
+  if(!startDate||!endDate){alert('Podaj daty w formacie dd/mm/yyyy.');return;}
+  if(endDate<startDate){alert('Data końca nie może być wcześniejsza od daty startu.');return;}
+  if(!state.contentPlanner.tgEvents) state.contentPlanner.tgEvents=[];
+  state.contentPlanner.tgEvents.push({id:uid(),type,startDate,endDate});
+  save();
+  renderCpEventsList();
+  document.getElementById('cpEvStart').value='';
+  document.getElementById('cpEvEnd').value='';
+  if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+}
+function deleteTgEvent(id){
+  state.contentPlanner.tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>ev.id!==id);
+  save();
+  renderCpEventsList();
+  if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+}
+
+// ═══════════════════════════════════════
+// CP POST MODAL
+// ═══════════════════════════════════════
+let _cpPostImgData=null;
+
+function openCpPostModal(ds,colKey,postId){
+  const entry=(state.contentPlanner.entries||{})[ds]||{};
+  const posts=((entry.posts||{})[colKey])||[];
+  const post=postId?posts.find(p=>p.id===postId):null;
+
+  document.getElementById('cpPostDs').value=ds;
+  document.getElementById('cpPostCol').value=colKey;
+  document.getElementById('cpPostId').value=postId||'';
+  document.getElementById('cpPostTime').value=post?post.time||'':'';
+  document.getElementById('cpPostTitle').value=post?post.title||'':'';
+  document.getElementById('cpPostContent').value=post?post.content||'':'';
+  document.getElementById('cpPostFbLink').value=post?post.fbLink||'':'';
+  document.getElementById('cpPostDcLink').value=post?post.discordLink||'':'';
+  document.getElementById('cpPostTwLink').value=post?post.twitterLink||'':'';
+  _cpPostImgData=post?post.imageData||null:null;
+  document.getElementById('cpPostImgName').textContent=_cpPostImgData?'(obrazek załadowany)':'';
+  document.getElementById('cpPostImgClear').style.display=_cpPostImgData?'':'none';
+  const preview=document.getElementById('cpPostImgPreview');
+  if(_cpPostImgData){
+    preview.innerHTML=`<img src="${_cpPostImgData}" style="max-width:200px;max-height:80px;border-radius:4px;border:1px solid var(--border2);object-fit:contain;">`;
+  }else{
+    preview.innerHTML='';
+  }
+  document.getElementById('cpPostDelete').style.display=postId?'':'none';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('cpPostModal')).show();
+  setTimeout(()=>document.getElementById('cpPostTitle').focus(),350);
+}
+
+function saveCpPost(){
+  const ds=document.getElementById('cpPostDs').value;
+  const colKey=document.getElementById('cpPostCol').value;
+  const postId=document.getElementById('cpPostId').value||null;
+  const time=document.getElementById('cpPostTime').value.trim();
+  const title=document.getElementById('cpPostTitle').value.trim();
+  const content=document.getElementById('cpPostContent').value.trim();
+  const fbLink=document.getElementById('cpPostFbLink').value.trim()||null;
+  const discordLink=document.getElementById('cpPostDcLink').value.trim()||null;
+  const twitterLink=document.getElementById('cpPostTwLink').value.trim()||null;
+  const imageData=_cpPostImgData||null;
+
+  if(!state.contentPlanner.entries) state.contentPlanner.entries={};
+  if(!state.contentPlanner.entries[ds]) state.contentPlanner.entries[ds]={};
+  const entry=state.contentPlanner.entries[ds];
+  if(!entry.posts) entry.posts={};
+  if(!entry.posts[colKey]) entry.posts[colKey]=[];
+
+  if(postId){
+    const idx=entry.posts[colKey].findIndex(p=>p.id===postId);
+    if(idx>=0){
+      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData};
+    }
+  }else{
+    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData});
+  }
+  save();
+  bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
+  renderContentPlanner();
+}
+
+function deleteCpPost(ds,colKey,postId){
+  if(!state.contentPlanner.entries||!state.contentPlanner.entries[ds]) return;
+  const entry=state.contentPlanner.entries[ds];
+  if(!entry.posts||!entry.posts[colKey]) return;
+  entry.posts[colKey]=entry.posts[colKey].filter(p=>p.id!==postId);
+  save();
+  bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
+  renderContentPlanner();
+}
+
+function addCpPost(ds,colKey){
+  // Create a new empty post and open modal to edit it
+  if(!state.contentPlanner.entries) state.contentPlanner.entries={};
+  if(!state.contentPlanner.entries[ds]) state.contentPlanner.entries[ds]={};
+  const entry=state.contentPlanner.entries[ds];
+  if(!entry.posts) entry.posts={};
+  if(!entry.posts[colKey]) entry.posts[colKey]=[];
+  const newId=uid();
+  entry.posts[colKey].push({id:newId,time:'',title:'',content:'',fbLink:null,discordLink:null,twitterLink:null,imageData:null});
+  save();
+  openCpPostModal(ds,colKey,newId);
+}
+
+function cpCopyToClipboard(text){
+  navigator.clipboard.writeText(text).then(()=>showCopyToast()).catch(()=>{
+    // fallback
+    const ta=document.createElement('textarea');
+    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    document.execCommand('copy');ta.remove();
+    showCopyToast();
+  });
+}
+
+function getCpPost(ds,colKey,postId){
+  const entry=(state.contentPlanner.entries||{})[ds]||{};
+  const posts=((entry.posts||{})[colKey])||[];
+  return posts.find(p=>p.id===postId)||null;
 }
 
 // SEARCH
@@ -3638,6 +3975,92 @@ function initListeners(){
     _cpViewMonth={year,month};_cpScrolledToToday=false;renderContentPlanner();
   });
   document.getElementById('cpSeasons').addEventListener('click',openSeasonModal);
+  document.getElementById('cpTgEvents').addEventListener('click',e=>{openCpEventsPopup(e.currentTarget);});
+  document.getElementById('cpEventsPopupClose').addEventListener('click',closeCpEventsPopup);
+  document.getElementById('cpEvAdd').addEventListener('click',addTgEvent);
+  document.getElementById('cpEvStart').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvent();});
+  document.getElementById('cpEvEnd').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvent();});
+  document.getElementById('cpEventsList').addEventListener('click',e=>{
+    if(e.target.dataset.delTgEvent) deleteTgEvent(e.target.dataset.delTgEvent);
+  });
+  // Close events popup on outside click
+  document.addEventListener('click',e=>{
+    const popup=document.getElementById('cpEventsPopup');
+    if(popup.style.display!=='none'&&!popup.contains(e.target)&&e.target.id!=='cpTgEvents'&&!e.target.closest('#cpTgEvents')){
+      closeCpEventsPopup();
+    }
+  });
+
+  // CP Post modal events
+  document.getElementById('cpPostSave').addEventListener('click',saveCpPost);
+  document.getElementById('cpPostDelete').addEventListener('click',()=>{
+    const ds=document.getElementById('cpPostDs').value;
+    const col=document.getElementById('cpPostCol').value;
+    const id=document.getElementById('cpPostId').value;
+    if(id&&confirm('Usunąć post?')) deleteCpPost(ds,col,id);
+  });
+  document.getElementById('cpPostImgBtn').addEventListener('click',()=>document.getElementById('cpPostImgInp').click());
+  document.getElementById('cpPostImgClear').addEventListener('click',()=>{
+    _cpPostImgData=null;
+    document.getElementById('cpPostImgName').textContent='';
+    document.getElementById('cpPostImgClear').style.display='none';
+    document.getElementById('cpPostImgPreview').innerHTML='';
+    document.getElementById('cpPostImgInp').value='';
+  });
+  document.getElementById('cpPostImgInp').addEventListener('change',e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        const MAX=400,c=document.createElement('canvas');
+        let w=img.width,h=img.height;
+        if(w>MAX){const r=MAX/w;w=MAX;h=Math.round(h*r);}
+        c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+        _cpPostImgData=c.toDataURL('image/jpeg',.85);
+        document.getElementById('cpPostImgName').textContent=file.name;
+        document.getElementById('cpPostImgClear').style.display='';
+        document.getElementById('cpPostImgPreview').innerHTML=`<img src="${_cpPostImgData}" style="max-width:200px;max-height:80px;border-radius:4px;border:1px solid var(--border2);object-fit:contain;margin-top:4px;">`;
+      };img.src=ev.target.result;
+    };reader.readAsDataURL(file);
+  });
+
+  // Content Planner table click delegation (post cards + add post)
+  document.getElementById('cpTbody').addEventListener('click',e=>{
+    const action=e.target.dataset.action||e.target.closest('[data-action]')?.dataset.action;
+    if(!action) return;
+
+    if(action==='cp-add-post'){
+      const btn=e.target.closest('[data-action]');
+      const ds=btn.dataset.ds;
+      const col=btn.dataset.col;
+      addCpPost(ds,col);
+      return;
+    }
+
+    if(action==='cp-copy-content'||action==='cp-copy-fb'||action==='cp-copy-dc'||action==='cp-copy-tw'){
+      e.stopPropagation();
+      const btn=e.target.closest('[data-action]');
+      const ds=btn.dataset.ds;
+      const col=btn.dataset.col;
+      const postId=btn.dataset.postId;
+      const post=getCpPost(ds,col,postId);
+      if(!post) return;
+      let text=post.content||'';
+      if(action==='cp-copy-fb'&&post.fbLink) text=text+(text?'\n':'')+'➡️ '+post.fbLink;
+      else if(action==='cp-copy-dc'&&post.discordLink) text=text+(text?'\n':'')+'➡️ '+post.discordLink;
+      else if(action==='cp-copy-tw'&&post.twitterLink) text=text+(text?'\n':'')+'➡️ '+post.twitterLink;
+      cpCopyToClipboard(text||'');
+      return;
+    }
+
+    // Click on post card (not on a button) → open edit modal
+    const card=e.target.closest('.cp-post-card');
+    if(card&&!e.target.closest('button')){
+      openCpPostModal(card.dataset.ds,card.dataset.col,card.dataset.postId);
+      return;
+    }
+  });
 
   // Content Planner cell editing (delegated)
   document.getElementById('cpTbody').addEventListener('blur',e=>{
