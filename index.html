@@ -4133,13 +4133,6 @@ function initListeners(){
       cpCopyToClipboard(text||'');
       return;
     }
-
-    // Click on post card (not on a button) → open edit modal
-    const card=e.target.closest('.cp-post-card');
-    if(card&&!e.target.closest('button')){
-      openCpPostModal(card.dataset.ds,card.dataset.col,card.dataset.postId);
-      return;
-    }
   });
 
   // Content Planner cell editing (delegated)
