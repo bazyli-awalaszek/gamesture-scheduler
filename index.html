@@ -2988,8 +2988,10 @@ function renderContentPlanner(){
 
   // Init Sortable on post containers (cross-day drag within same column)
   tbody.querySelectorAll('.cp-cell-posts').forEach(container=>{
+    const col=container.dataset.postsCol;
+    const dragGroup=col.startsWith('tg')?'tg':col.startsWith('mr')?'mr':col.startsWith('cw')?'cw':col;
     Sortable.create(container,{
-      group:container.dataset.postsCol,
+      group:dragGroup,
       animation:120,
       ghostClass:'sortable-ghost',
       handle:'.cp-post-drag-handle',
