@@ -2895,7 +2895,7 @@ function renderContentPlanner(){
   // Build header
   const thead=document.getElementById('cpThead');
   thead.innerHTML=`<tr>
-    <th rowspan="2" style="min-width:120px;">Global Event</th>
+    <th rowspan="2" style="width:100px;max-width:100px;">Global Event</th>
     <th rowspan="2" style="min-width:70px;width:70px;">Data</th>
     <th rowspan="2" class="cp-th-tg cp-sec-first" style="width:36px;text-align:center;">D#</th>
     <th colspan="3" class="cp-th-tg" style="text-align:center;">The Gang</th>
@@ -2904,13 +2904,13 @@ function renderContentPlanner(){
   </tr>
   <tr>
     <th class="cp-th-tg" style="width:60px;">Events</th>
-    <th class="cp-th-tg" style="min-width:140px;width:140px;">TG Recurring</th>
-    <th class="cp-th-tg" style="min-width:140px;width:140px;">TG Planned</th>
+    <th class="cp-th-tg" style="min-width:140px;">TG Recurring</th>
+    <th class="cp-th-tg" style="min-width:140px;">TG Planned</th>
     <th class="cp-th-mr cp-sec-first" style="width:36px;">D#</th>
-    <th class="cp-th-mr" style="min-width:140px;width:140px;">MR Recurring</th>
-    <th class="cp-th-mr" style="min-width:140px;width:140px;">MR Planned</th>
+    <th class="cp-th-mr" style="min-width:140px;">MR Recurring</th>
+    <th class="cp-th-mr" style="min-width:140px;">MR Planned</th>
     <th class="cp-th-cw cp-sec-first" style="width:36px;">D#</th>
-    <th class="cp-th-cw" style="min-width:140px;width:140px;">CW Content</th>
+    <th class="cp-th-cw" style="min-width:140px;">CW Content</th>
   </tr>`;
 
   const tbody=document.getElementById('cpTbody');
