@@ -4099,6 +4099,13 @@ function initListeners(){
 
   // Content Planner table click delegation (post cards + add post)
   document.getElementById('cpTbody').addEventListener('click',e=>{
+    // Click on post card body (not on a button) → open edit modal
+    const card=e.target.closest('.cp-post-card');
+    if(card&&!e.target.closest('button')){
+      openCpPostModal(card.dataset.ds,card.dataset.col,card.dataset.postId);
+      return;
+    }
+
     const action=e.target.dataset.action||e.target.closest('[data-action]')?.dataset.action;
     if(!action) return;
 
