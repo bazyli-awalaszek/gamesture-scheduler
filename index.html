@@ -2947,14 +2947,15 @@ function renderContentPlanner(){
           const titleText=p.title||(p.content?p.content.slice(0,30):'');
           const titleHtml=`<span class="cp-post-title">${titleText?esc(titleText):'<span style="color:var(--muted);font-style:italic">post</span>'}</span>`;
           const thumbHtml=p.imageData?`<div><img class="cp-post-thumb" src="${p.imageData}" alt=""></div>`:'';
+          const fbBtn=p.fbLink?`<button class="cp-post-btn-fb" data-action="cp-copy-fb" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">FB</button>`:'';
+          const dcBtn=p.discordLink?`<button class="cp-post-btn-dc" data-action="cp-copy-dc" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">DC</button>`:'';
+          const twBtn=p.twitterLink?`<button class="cp-post-btn-tw" data-action="cp-copy-tw" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">X</button>`:'';
           return`<div class="cp-post-card" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">
             <div class="cp-post-header"><span class="cp-post-drag-handle">⠿</span>${timeHtml}${titleHtml}</div>
             ${thumbHtml}
             <div class="cp-post-actions">
               <button class="cp-post-btn-content" data-action="cp-copy-content" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}" title="Kopiuj treść">📋</button>
-              <button class="cp-post-btn-fb" data-action="cp-copy-fb" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">FB</button>
-              <button class="cp-post-btn-dc" data-action="cp-copy-dc" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">DC</button>
-              <button class="cp-post-btn-tw" data-action="cp-copy-tw" data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}">X</button>
+              ${fbBtn}${dcBtn}${twBtn}
             </div>
           </div>`;
         }).join('');
