@@ -3008,6 +3008,7 @@ function renderContentPlanner(){
           const transferredClass=p.transferred?' cp-post-transferred':'';
           const plannedBtn=`<button class="cp-post-btn-planned${p.planned?' active':''}" data-action="cp-toggle-planned" ${A} title="Zaplanowany">✓</button>`;
           const transferBtn=(colKey==='tgRecurring'&&!p.isCopy)?`<button class="cp-post-btn-transfer${p.transferred?' active':''}" data-action="cp-toggle-transfer" ${A} title="Przeniesiony">→</button>`:'';
+          const duplicateBtn=(colKey==='tgPlanned'||colKey==='mrPlanned')?`<button class="cp-post-btn-content" data-action="cp-duplicate-post" ${A} title="Duplikuj post">⧉</button>`:'';
           const copyBadge=p.isCopy?`<span class="cp-post-copy-badge">KOPIA</span>`:'';
           return`<div class="cp-post-card${plannedClass}${transferredClass}" ${A}>
             <div class="cp-post-body">
@@ -3020,6 +3021,7 @@ function renderContentPlanner(){
                   ${transferBtn}
                   ${copyBadge}
                   ${fbBtn}${dcBtn}${twBtn}
+                  ${duplicateBtn}
                   <button class="cp-post-btn-content" data-action="cp-copy-content" ${A} title="Kopiuj treść">📋</button>
                 </div>
                 ${titleHtml}
@@ -4476,6 +4478,23 @@ function initListeners(){
         post.transferred=false;
         if(posts[idx+1]?.isCopy) posts.splice(idx+1,1);
       }
+      save();
+      renderContentPlanner();
+      return;
+    }
+
+    if(action==='cp-duplicate-post'){
+      e.stopPropagation();
+      const btn=e.target.closest('[data-action]');
+      const ds=btn.dataset.ds;
+      const col=btn.dataset.col;
+      const postId=btn.dataset.postId;
+      const post=getCpPost(ds,col,postId);
+      if(!post) return;
+      const posts=(state.contentPlanner.entries[ds]?.posts?.[col]||[]);
+      const idx=posts.findIndex(p=>p.id===postId);
+      const dup={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,newContent:post.newContent};
+      posts.splice(idx+1,0,dup);
       save();
       renderContentPlanner();
       return;
