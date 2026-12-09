@@ -3170,7 +3170,12 @@ function addSeason(){
   state.contentPlanner.seasons.push({id,game,number,startDate,title,theme,days});
   save();
   renderSeasonList();
-  if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+  if(document.getElementById('cpPanel').classList.contains('active')){
+    const[sy,sm]=startDate.split('-').map(Number);
+    _cpViewMonth={year:sy,month:sm-1};
+    _cpScrolledToToday=false;
+    renderContentPlanner();
+  }
   document.getElementById('seaNumber').value='';
   document.getElementById('seaStart').value='';
   document.getElementById('seaTitle').value='';
@@ -3203,7 +3208,11 @@ function copyCpSeasonPosts(){
     if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
   }
   if(srcIdx===-1) srcIdx=tgSeasons.length-2;
-  if(srcIdx>=tgSeasons.length-1){alert('Brak następnego sezonu TG po bieżącym. Najpierw dodaj kolejny sezon.');return;}
+  if(srcIdx>=tgSeasons.length-1){
+    const list=tgSeasons.map(s=>`S${s.number}: ${s.startDate} (${s.days||30} dni)`).join('\n');
+    alert(`Brak następnego sezonu TG po S${tgSeasons[srcIdx].number}.\n\nZnalezione sezony TG (posortowane po dacie):\n${list}\n\nSprawdź daty w 🗓️ Sezony — możliwe że S58 ma błędną datę startu.`);
+    return;
+  }
   const src=tgSeasons[srcIdx];
   const dst=tgSeasons[srcIdx+1];
   const srcDays=src.days||30;
