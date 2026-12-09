@@ -3195,10 +3195,10 @@ function copyCpSeasonPosts(){
     const dstDs=_cpDayOffset(dst.startDate,d);
     const srcPosts=((state.contentPlanner.entries[srcDs]?.posts)||{}).tgRecurring||[];
     const originals=srcPosts.filter(p=>!p.isCopy);
-    if(!originals.length) continue;
     if(!state.contentPlanner.entries[dstDs]) state.contentPlanner.entries[dstDs]={};
     if(!state.contentPlanner.entries[dstDs].posts) state.contentPlanner.entries[dstDs].posts={};
-    if(!state.contentPlanner.entries[dstDs].posts.tgRecurring) state.contentPlanner.entries[dstDs].posts.tgRecurring=[];
+    state.contentPlanner.entries[dstDs].posts.tgRecurring=[];
+    if(!originals.length) continue;
     for(const p of originals){
       state.contentPlanner.entries[dstDs].posts.tgRecurring.push({
         id:uid(),time:p.time,title:p.title,content:p.content,
