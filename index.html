@@ -466,7 +466,7 @@ body{
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
 #cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;}
-#cpTbody>tr:nth-child(even)>td{background-color:rgba(255,255,255,.025)!important;}
+#cpTbody>tr:nth-child(even)>td:not(.cp-sticky-1):not(.cp-sticky-2){background-color:rgba(255,255,255,.025)!important;}
 #cpTbody>tr:nth-child(even)>td.cp-section-mr{background:rgba(65,42,100,.42)!important;}
 #cpTbody>tr:nth-child(even)>td.cp-section-cw{background:rgba(20,65,120,.42)!important;}
 #cpTbody>tr>td.cp-date-cell{padding:3px 5px;}
