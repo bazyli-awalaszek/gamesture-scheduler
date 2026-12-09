@@ -474,7 +474,7 @@ body{
 .cp-tooltip[title]:hover::after{content:attr(title);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#24283b;border:1px solid var(--border2);color:var(--dark);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:999;pointer-events:none;}
 
 /* TG Event chips */
-.cp-ev-chip{display:inline-block;border-radius:3px;padding:1px 4px;font-size:9px;font-weight:700;color:#fff;margin:1px 0;white-space:nowrap;}
+.cp-ev-chip{display:inline-block;border-radius:3px;padding:1px 4px;font-size:9px;font-weight:700;color:#fff;margin:1px 2px 1px 0;white-space:nowrap;}
 
 /* Post cards */
 .cp-cell-posts{display:flex;flex-direction:column;gap:3px;min-height:20px;}
@@ -2966,7 +2966,7 @@ function renderContentPlanner(){
       const tgEvChips=tgEvents.map(ev=>{
         const cfg=getTgEvTypeCfg(ev.type)||{label:ev.type,color:'#565f89'};
         return`<span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>`;
-      }).join('<br>');
+      }).join('');
 
       // Post cards helper
       const renderPostCards=(colKey,secClass='')=>{
@@ -3014,7 +3014,7 @@ function renderContentPlanner(){
           ${holidayHtml}
         </td>
         <td class="cp-section-tg cp-sec-first${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
-        <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}" style="width:60px;text-align:center;">${tgEvChips}</td>
+        <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}" style="width:60px;line-height:1.6;">${tgEvChips}</td>
         <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}">${renderPostCards('tgRecurring')}</td>
         <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}">${renderPostCards('tgPlanned')}</td>
         <td class="cp-section-mr cp-sec-first${mrSeason&&mrSeason.seasonIdx%2===1?' cp-mr-alt':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
