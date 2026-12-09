@@ -500,6 +500,7 @@ body{
 }
 .cp-post-card.cp-post-planned{opacity:.45;}
 .cp-post-card.cp-post-transferred{opacity:.55;}
+.cp-post-card.cp-post-event{background:#2a1a1a;}
 .cp-post-copy-badge{font-size:8px;font-weight:700;color:#565f89;background:rgba(86,95,137,.15);border:1px solid rgba(86,95,137,.3);border-radius:3px;padding:0 4px;line-height:1.6;}
 .cp-add-post-btn{
   display:block;width:100%;background:none;border:1px dashed var(--border);border-radius:4px;
@@ -3026,11 +3027,12 @@ function renderContentPlanner(){
           const twBtn=p.twitterLink?`<button class="cp-post-btn-tw" data-action="cp-copy-tw" ${A}>X</button>`:'';
           const plannedClass=p.planned?' cp-post-planned':'';
           const transferredClass=p.transferred?' cp-post-transferred':'';
+          const eventClass=p.eventContent?' cp-post-event':'';
           const plannedBtn=`<button class="cp-post-btn-planned${p.planned?' active':''}" data-action="cp-toggle-planned" ${A} title="Zaplanowany">✓</button>`;
           const transferBtn=(colKey==='tgRecurring'&&!p.isCopy)?`<button class="cp-post-btn-transfer${p.transferred?' active':''}" data-action="cp-toggle-transfer" ${A} title="Przeniesiony">→</button>`:'';
           const duplicateBtn=(colKey==='tgPlanned'||colKey==='mrPlanned'||colKey==='cwContent')?`<button class="cp-post-btn-content" data-action="cp-duplicate-post" ${A} title="Duplikuj post">⧉</button>`:'';
           const copyBadge=p.isCopy?`<span class="cp-post-copy-badge">KOPIA</span>`:'';
-          return`<div class="cp-post-card${plannedClass}${transferredClass}" ${A}>
+          return`<div class="cp-post-card${plannedClass}${transferredClass}${eventClass}" ${A}>
             <div class="cp-post-body">
               ${thumbHtml}
               <div class="cp-post-main">
