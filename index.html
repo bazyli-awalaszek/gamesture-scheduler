@@ -2938,7 +2938,7 @@ function renderContentPlanner(){
     <th class="cp-th-mr" style="width:450px;min-width:450px;">MR Recurring</th>
     <th class="cp-th-mr" style="width:450px;min-width:450px;">MR Planned</th>
     <th class="cp-th-cw cp-sec-first" style="width:36px;">D#</th>
-    <th class="cp-th-cw" style="width:450px;min-width:450px;">CW Content</th>
+    <th class="cp-th-cw" style="width:450px;min-width:450px;">CW Planned</th>
     <th style="width:100vw;min-width:100vw;border:none;background:transparent;"></th>
   </tr>`;
 
@@ -3008,7 +3008,7 @@ function renderContentPlanner(){
           const transferredClass=p.transferred?' cp-post-transferred':'';
           const plannedBtn=`<button class="cp-post-btn-planned${p.planned?' active':''}" data-action="cp-toggle-planned" ${A} title="Zaplanowany">✓</button>`;
           const transferBtn=(colKey==='tgRecurring'&&!p.isCopy)?`<button class="cp-post-btn-transfer${p.transferred?' active':''}" data-action="cp-toggle-transfer" ${A} title="Przeniesiony">→</button>`:'';
-          const duplicateBtn=(colKey==='tgPlanned'||colKey==='mrPlanned')?`<button class="cp-post-btn-content" data-action="cp-duplicate-post" ${A} title="Duplikuj post">⧉</button>`:'';
+          const duplicateBtn=(colKey==='tgPlanned'||colKey==='mrPlanned'||colKey==='cwContent')?`<button class="cp-post-btn-content" data-action="cp-duplicate-post" ${A} title="Duplikuj post">⧉</button>`:'';
           const copyBadge=p.isCopy?`<span class="cp-post-copy-badge">KOPIA</span>`:'';
           return`<div class="cp-post-card${plannedClass}${transferredClass}" ${A}>
             <div class="cp-post-body">
