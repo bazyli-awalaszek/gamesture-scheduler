@@ -2988,9 +2988,10 @@ function renderContentPlanner(){
       const mrSeason=getSeasonForDate('Mafia Rivals',ds);
       const cwSeason=getSeasonForDate('Cooking Wars',ds);
       const seaEndDs=si=>si?_cpDayOffset(si.season.startDate,(si.season.days||30)-1):null;
-      const tgPast=tgSeason&&seaEndDs(tgSeason)<todayDs;
-      const mrPast=mrSeason&&seaEndDs(mrSeason)<todayDs;
-      const cwPast=cwSeason&&seaEndDs(cwSeason)<todayDs;
+      const seaDim=si=>si&&(seaEndDs(si)<todayDs||si.season.startDate>todayDs);
+      const tgPast=seaDim(tgSeason);
+      const mrPast=seaDim(mrSeason);
+      const cwPast=seaDim(cwSeason);
 
       // TG Events chips
       const tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>{
