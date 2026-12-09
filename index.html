@@ -1412,10 +1412,14 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
             <label class="form-label small fw-semibold mb-1">Tytuł</label>
             <input type="text" class="form-control form-control-sm" id="cpPostTitle" placeholder="Nazwa postu">
           </div>
-          <div class="col-auto d-flex align-items-end pb-1">
+          <div class="col-auto d-flex align-items-end pb-1" style="gap:10px;">
             <div class="form-check form-check-inline mb-0" title="Post wymaga stworzenia nowego contentu">
               <input class="form-check-input" type="checkbox" id="cpPostNewContent" style="accent-color:#4a86ec;">
               <label class="form-check-label small" for="cpPostNewContent" style="color:#4a86ec;font-weight:600;cursor:pointer;">Nowy content</label>
+            </div>
+            <div class="form-check form-check-inline mb-0" title="Post promuje ofertę">
+              <input class="form-check-input" type="checkbox" id="cpPostPromo" style="accent-color:#25e8ff;">
+              <label class="form-check-label small" for="cpPostPromo" style="color:#25e8ff;font-weight:600;cursor:pointer;">Promo GStore</label>
             </div>
           </div>
         </div>
@@ -3005,8 +3009,9 @@ function renderContentPlanner(){
           const A=`data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}"`;
           const thumbHtml=p.imageData?`<img class="cp-post-thumb" src="${p.imageData}" alt="">`:'';
           const titleText=p.title||'';
-          const titleHtml=titleText
-            ?`<div class="cp-post-title"${p.newContent?' style="color:#4a86ec;"':''}>${esc(titleText)}</div>`
+          const titleColor=p.promoContent?'#25e8ff':p.newContent?'#4a86ec':null;
+          const titleStyle=titleColor?` style="color:${titleColor};"`:'';          const titleHtml=titleText
+            ?`<div class="cp-post-title"${titleStyle}>${esc(titleText)}</div>`
             :`<div class="cp-post-title" style="color:var(--muted);font-style:italic;font-weight:400">post</div>`;
           const excerptText=p.content?p.content.slice(0,120):'';
           const excerptHtml=excerptText?`<div class="cp-post-excerpt">${esc(excerptText)}</div>`:'';
@@ -3449,6 +3454,7 @@ function openCpPostModal(ds,colKey,postId){
   document.getElementById('cpPostDcLink').value=post?post.discordLink||'':'';
   document.getElementById('cpPostTwLink').value=post?post.twitterLink||'':'';
   document.getElementById('cpPostNewContent').checked=post?!!post.newContent:false;
+  document.getElementById('cpPostPromo').checked=post?!!post.promoContent:false;
   _cpPostImgData=post?post.imageData||null:null;
   document.getElementById('cpPostImgName').textContent=_cpPostImgData?'(obrazek załadowany)':'';
   document.getElementById('cpPostImgClear').style.display=_cpPostImgData?'':'none';
@@ -3487,6 +3493,7 @@ function saveCpPost(){
   const discordLink=document.getElementById('cpPostDcLink').value.trim()||null;
   const twitterLink=document.getElementById('cpPostTwLink').value.trim()||null;
   const newContent=document.getElementById('cpPostNewContent').checked||false;
+  const promoContent=document.getElementById('cpPostPromo').checked||false;
   const imageData=_cpPostImgData||null;
 
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
@@ -3498,10 +3505,10 @@ function saveCpPost(){
   if(postId){
     const idx=entry.posts[colKey].findIndex(p=>p.id===postId);
     if(idx>=0){
-      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData,newContent};
+      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData,newContent,promoContent};
     }
   }else{
-    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData,newContent});
+    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData,newContent,promoContent});
   }
   save();
   bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
@@ -4503,7 +4510,7 @@ function initListeners(){
       if(!post) return;
       const posts=(state.contentPlanner.entries[ds]?.posts?.[col]||[]);
       const idx=posts.findIndex(p=>p.id===postId);
-      const dup={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,newContent:post.newContent};
+      const dup={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,newContent:post.newContent,promoContent:post.promoContent};
       posts.splice(idx+1,0,dup);
       save();
       renderContentPlanner();
