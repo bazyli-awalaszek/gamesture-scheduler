@@ -454,6 +454,7 @@ body{
 .cp-editable:empty::before{content:'+';color:rgba(86,95,137,.4);pointer-events:none;}
 .cp-day-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;text-align:center;min-width:28px;cursor:default;line-height:1.6;}
 .cp-section-tg,.cp-section-mr,.cp-section-cw{background:rgba(255,255,255,.04)!important;}
+.cp-season-past{opacity:.38;filter:saturate(.25);}
 .cp-th-tg{background:#0f2255!important;color:#9db8f0!important;font-weight:700;}
 .cp-th-mr{background:#2e1d44!important;color:#c4a0e8!important;font-weight:700;}
 .cp-th-cw{background:#0d3d6e!important;color:#7dd4f8!important;font-weight:700;}
@@ -2978,6 +2979,10 @@ function renderContentPlanner(){
       const tgSeason=getSeasonForDate('The Gang',ds);
       const mrSeason=getSeasonForDate('Mafia Rivals',ds);
       const cwSeason=getSeasonForDate('Cooking Wars',ds);
+      const seaEndDs=si=>si?_cpDayOffset(si.season.startDate,(si.season.days||30)-1):null;
+      const tgPast=tgSeason&&seaEndDs(tgSeason)<todayDs;
+      const mrPast=mrSeason&&seaEndDs(mrSeason)<todayDs;
+      const cwPast=cwSeason&&seaEndDs(cwSeason)<todayDs;
 
       // TG Events chips
       const tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>{
@@ -3048,15 +3053,15 @@ function renderContentPlanner(){
           <div class="${dateNumClass}">${p2(d)}.${p2(month+1)}</div>
           ${holidayHtml}
         </td>
-        <td class="cp-section-tg cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
-        <td class="cp-section-tg" style="width:36px;min-width:36px;line-height:1.6;">${tgEvChips}</td>
-        <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
-        <td class="cp-section-tg">${renderPostCards('tgPlanned')}</td>
-        <td class="cp-section-mr cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
-        <td class="cp-section-mr">${renderPostCards('mrRecurring')}</td>
-        <td class="cp-section-mr">${renderPostCards('mrPlanned')}</td>
-        <td class="cp-section-cw cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#7dd4f8')}</td>
-        <td class="cp-section-cw">${renderPostCards('cwContent')}</td>
+        <td class="cp-section-tg cp-sec-first${tgPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
+        <td class="cp-section-tg${tgPast?' cp-season-past':''}" style="width:36px;min-width:36px;line-height:1.6;">${tgEvChips}</td>
+        <td class="cp-section-tg${tgPast?' cp-season-past':''}">${renderPostCards('tgRecurring')}</td>
+        <td class="cp-section-tg${tgPast?' cp-season-past':''}">${renderPostCards('tgPlanned')}</td>
+        <td class="cp-section-mr cp-sec-first${mrPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
+        <td class="cp-section-mr${mrPast?' cp-season-past':''}">${renderPostCards('mrRecurring')}</td>
+        <td class="cp-section-mr${mrPast?' cp-season-past':''}">${renderPostCards('mrPlanned')}</td>
+        <td class="cp-section-cw cp-sec-first${cwPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#7dd4f8')}</td>
+        <td class="cp-section-cw${cwPast?' cp-season-past':''}">${renderPostCards('cwContent')}</td>
         <td style="border:none;background:transparent;"></td>
       </tr>`;
     }
