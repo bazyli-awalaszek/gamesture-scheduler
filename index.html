@@ -3184,8 +3184,22 @@ function copyCpSeasonPosts(){
     .filter(s=>s.game==='The Gang')
     .sort((a,b)=>a.startDate.localeCompare(b.startDate));
   if(tgSeasons.length<2){alert('Potrzebujesz co najmniej 2 sezony TG, żeby skopiować posty.');return;}
-  const src=tgSeasons[tgSeasons.length-2];
-  const dst=tgSeasons[tgSeasons.length-1];
+  const today=todayStr();
+  const [ty,tm,td]=today.split('-').map(Number);
+  const todayDate=new Date(Date.UTC(ty,tm-1,td));
+  let srcIdx=-1;
+  for(let i=0;i<tgSeasons.length;i++){
+    const s=tgSeasons[i];
+    const [sy,sm,sd]=s.startDate.split('-').map(Number);
+    const total=s.days||30;
+    const sStart=new Date(Date.UTC(sy,sm-1,sd));
+    const sEnd=new Date(Date.UTC(sy,sm-1,sd+total-1));
+    if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
+  }
+  if(srcIdx===-1) srcIdx=tgSeasons.length-2;
+  if(srcIdx>=tgSeasons.length-1){alert('Brak następnego sezonu TG po bieżącym. Najpierw dodaj kolejny sezon.');return;}
+  const src=tgSeasons[srcIdx];
+  const dst=tgSeasons[srcIdx+1];
   const srcDays=src.days||30;
   if(!confirm(`Skopiować posty TG Recurring z S${src.number} do S${dst.number}?\n\nKopie i posty oznaczone jako kopia nie będą kopiowane. Skopiowane posty nie będą oznaczone jako przeniesione.`)) return;
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
@@ -3209,6 +3223,9 @@ function copyCpSeasonPosts(){
     }
   }
   save();
+  const [dsy,dsm]=dst.startDate.split('-').map(Number);
+  _cpViewMonth={year:dsy,month:dsm-1};
+  _cpScrolledToToday=false;
   renderContentPlanner();
   alert(`Skopiowano ${copied} postów z S${src.number} do S${dst.number}.`);
 }
