@@ -1279,7 +1279,8 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
       <div class="modal-body">
         <div id="seasonList" style="margin-bottom:16px;max-height:300px;overflow-y:auto;"></div>
         <hr style="border-color:var(--border2);margin:12px 0;">
-        <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);">DODAJ SEZON</div>
+        <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);" id="seaFormLabel">DODAJ SEZON</div>
+        <input type="hidden" id="seaEditId" value="">
         <div class="d-flex gap-2 flex-wrap align-items-end">
           <div>
             <label class="form-label" style="font-size:11px;margin-bottom:3px;">Gra</label>
@@ -1309,7 +1310,14 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
             <label class="form-label" style="font-size:11px;margin-bottom:3px;">Motyw (opcjonalnie)</label>
             <input type="text" class="form-control form-control-sm" id="seaTheme" placeholder="np. Wild West" style="width:130px;">
           </div>
-          <button class="btn btn-primary btn-sm" id="seaAdd" style="height:31px;">Dodaj</button>
+          <div style="display:flex;gap:4px;align-items:flex-end;">
+            <button class="btn btn-primary btn-sm" id="seaAdd" style="height:31px;">Dodaj</button>
+            <button class="btn btn-secondary btn-sm" id="seaEditCancel" style="height:31px;display:none;">Anuluj</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;">
+          <label class="form-label" style="font-size:11px;margin-bottom:3px;">Emotki do szybkiego wstawiania <span style="color:var(--muted);font-weight:400">(wklej wszystkie razem)</span></label>
+          <input type="text" class="form-control form-control-sm" id="seaEmojis" placeholder="np. 🔥❤️😊🎉" style="width:260px;font-size:16px;">
         </div>
       </div>
     </div>
@@ -1412,6 +1420,7 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold mb-1">Treść</label>
+          <div id="cpPostEmojiBar" style="display:none;flex-wrap:wrap;gap:3px;margin-bottom:5px;"></div>
           <textarea class="form-control form-control-sm" id="cpPostContent" rows="4" placeholder="Treść posta..."></textarea>
         </div>
         <div class="mb-2">
@@ -3144,9 +3153,12 @@ function renderSeasonList(){
         (()=>{const[sy,sm,sd]=s.startDate.split('-').map(Number);const total=s.days||30;const e=new Date(Date.UTC(sy,sm-1,sd+total-1));return `${p2(e.getDate())}/${p2(e.getMonth()+1)}/${e.getFullYear()}`;})();
       const[sy,sm,sd]=s.startDate.split('-').map(Number);
       const startFmt=`${p2(sd)}/${p2(sm)}/${sy}`;
+      const emojiPreview=s.emojis&&s.emojis.length?`<span style="font-size:12px;letter-spacing:1px;">${s.emojis.join('')}</span>`:'';
       html+=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border2);border-radius:5px;margin-bottom:4px;background:var(--card);">
         <span class="cp-day-chip" style="background:${col}22;color:${col};border:1px solid ${col}44;">S${s.number}</span>
         <span style="font-size:12px;color:var(--dark);flex:1;">${startFmt} – ${endStr}${s.title?' &nbsp;<span style="color:var(--muted)">'+esc(s.title)+'</span>':''}</span>
+        ${emojiPreview}
+        <button class="btn btn-sm" style="padding:1px 7px;font-size:11px;color:var(--blue);border:1px solid var(--border2);background:none;" data-edit-season="${esc(s.id)}">✎</button>
         <button class="btn btn-sm" style="padding:1px 7px;font-size:11px;color:var(--red);border:1px solid var(--border2);background:none;" data-del-season="${esc(s.id)}">✕</button>
       </div>`;
     }
@@ -3155,20 +3167,64 @@ function renderSeasonList(){
   document.getElementById('seasonList').innerHTML=html;
 }
 
+function splitEmojis(str){
+  if(!str) return[];
+  try{const seg=new Intl.Segmenter();return[...seg.segment(str)].map(s=>s.segment).filter(s=>s.trim());}
+  catch(e){return[...str].filter(s=>s.trim());}
+}
+
+function _seaFormReset(){
+  document.getElementById('seaEditId').value='';
+  document.getElementById('seaNumber').value='';
+  document.getElementById('seaStart').value='';
+  document.getElementById('seaTitle').value='';
+  document.getElementById('seaTheme').value='';
+  document.getElementById('seaDays').value='30';
+  document.getElementById('seaEmojis').value='';
+  document.getElementById('seaAdd').textContent='Dodaj';
+  document.getElementById('seaEditCancel').style.display='none';
+  document.getElementById('seaFormLabel').textContent='DODAJ SEZON';
+}
+
+function startEditSeason(id){
+  const s=(state.contentPlanner.seasons||[]).find(x=>x.id===id);
+  if(!s) return;
+  document.getElementById('seaEditId').value=id;
+  document.getElementById('seaGame').value=s.game;
+  document.getElementById('seaNumber').value=s.number;
+  const[sy,sm,sd]=s.startDate.split('-').map(Number);
+  document.getElementById('seaStart').value=`${p2(sd)}/${p2(sm)}/${sy}`;
+  document.getElementById('seaDays').value=s.days||30;
+  document.getElementById('seaTitle').value=s.title||'';
+  document.getElementById('seaTheme').value=s.theme||'';
+  document.getElementById('seaEmojis').value=(s.emojis||[]).join('');
+  document.getElementById('seaAdd').textContent='Zaktualizuj';
+  document.getElementById('seaEditCancel').style.display='';
+  document.getElementById('seaFormLabel').textContent='EDYTUJ SEZON';
+  document.getElementById('seaNumber').focus();
+}
+
 function addSeason(){
+  const editId=document.getElementById('seaEditId').value;
   const game=document.getElementById('seaGame').value;
   const number=parseInt(document.getElementById('seaNumber').value)||0;
   const startRaw=document.getElementById('seaStart').value.trim();
   const title=document.getElementById('seaTitle').value.trim();
   const theme=document.getElementById('seaTheme').value.trim();
   const days=Math.max(1,parseInt(document.getElementById('seaDays').value)||30);
+  const emojis=splitEmojis(document.getElementById('seaEmojis').value);
   if(!number||number<1){alert('Podaj numer sezonu.');return;}
   const startDate=parseDateInput(startRaw);
   if(!startDate){alert('Nieprawidłowa data startu. Użyj formatu dd/mm/yyyy.');return;}
-  const id=uid();
   if(!state.contentPlanner.seasons) state.contentPlanner.seasons=[];
-  state.contentPlanner.seasons.push({id,game,number,startDate,title,theme,days});
+  if(editId){
+    const idx=state.contentPlanner.seasons.findIndex(s=>s.id===editId);
+    if(idx>=0) state.contentPlanner.seasons[idx]={...state.contentPlanner.seasons[idx],game,number,startDate,title,theme,days,emojis};
+  } else {
+    state.contentPlanner.seasons.push({id:uid(),game,number,startDate,title,theme,days,emojis});
+  }
   save();
+  _seaFormReset();
   renderSeasonList();
   if(document.getElementById('cpPanel').classList.contains('active')){
     const[sy,sm]=startDate.split('-').map(Number);
@@ -3176,11 +3232,6 @@ function addSeason(){
     _cpScrolledToToday=false;
     renderContentPlanner();
   }
-  document.getElementById('seaNumber').value='';
-  document.getElementById('seaStart').value='';
-  document.getElementById('seaTitle').value='';
-  document.getElementById('seaTheme').value='';
-  document.getElementById('seaDays').value='30';
 }
 
 function deleteSeason(id){
@@ -3396,6 +3447,19 @@ function openCpPostModal(ds,colKey,postId){
     preview.innerHTML='';
   }
   document.getElementById('cpPostDelete').style.display=postId?'':'none';
+  // Emoji bar
+  const colGameMap={tgRecurring:'The Gang',tgPlanned:'The Gang',mrRecurring:'Mafia Rivals',mrPlanned:'Mafia Rivals',cwContent:'Cooking Wars'};
+  const emojiGame=colGameMap[colKey]||null;
+  const emojiBar=document.getElementById('cpPostEmojiBar');
+  const seasonInfo=emojiGame?getSeasonForDate(emojiGame,ds):null;
+  const emojis=seasonInfo&&seasonInfo.season.emojis&&seasonInfo.season.emojis.length?seasonInfo.season.emojis:[];
+  if(emojis.length){
+    emojiBar.style.display='flex';
+    emojiBar.innerHTML=emojis.map(em=>`<button type="button" style="background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:16px;padding:1px 5px;line-height:1.4;" data-emoji="${esc(em)}">${em}</button>`).join('');
+  }else{
+    emojiBar.style.display='none';
+    emojiBar.innerHTML='';
+  }
   bootstrap.Modal.getOrCreateInstance(document.getElementById('cpPostModal')).show();
   setTimeout(()=>document.getElementById('cpPostTitle').focus(),350);
 }
@@ -4456,10 +4520,23 @@ function initListeners(){
   // Season modal events
   document.getElementById('seaAdd').addEventListener('click',addSeason);
   document.getElementById('seaStart').addEventListener('keydown',e=>{if(e.key==='Enter')addSeason();});
+  document.getElementById('seaEditCancel').addEventListener('click',_seaFormReset);
   document.getElementById('seasonList').addEventListener('click',e=>{
     if(e.target.dataset.delSeason) deleteSeason(e.target.dataset.delSeason);
+    if(e.target.dataset.editSeason) startEditSeason(e.target.dataset.editSeason);
   });
   document.getElementById('cpCopySeason').addEventListener('click',copyCpSeasonPosts);
+  // Emoji bar click in post modal
+  document.getElementById('cpPostEmojiBar').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-emoji]');
+    if(!btn) return;
+    const ta=document.getElementById('cpPostContent');
+    const em=btn.dataset.emoji;
+    const start=ta.selectionStart,end=ta.selectionEnd;
+    ta.value=ta.value.substring(0,start)+em+ta.value.substring(end);
+    ta.selectionStart=ta.selectionEnd=start+em.length;
+    ta.focus();
+  });
 
   // Recurring
   document.getElementById('btnSearch').addEventListener('click',openSearchModal);
