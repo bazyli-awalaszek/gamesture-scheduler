@@ -1403,6 +1403,12 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
             <label class="form-label small fw-semibold mb-1">Tytuł</label>
             <input type="text" class="form-control form-control-sm" id="cpPostTitle" placeholder="Nazwa postu">
           </div>
+          <div class="col-auto d-flex align-items-end pb-1">
+            <div class="form-check form-check-inline mb-0" title="Post wymaga stworzenia nowego contentu">
+              <input class="form-check-input" type="checkbox" id="cpPostNewContent" style="accent-color:#4a86ec;">
+              <label class="form-check-label small" for="cpPostNewContent" style="color:#4a86ec;font-weight:600;cursor:pointer;">Nowy content</label>
+            </div>
+          </div>
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold mb-1">Treść</label>
@@ -2981,7 +2987,7 @@ function renderContentPlanner(){
           const thumbHtml=p.imageData?`<img class="cp-post-thumb" src="${p.imageData}" alt="">`:'';
           const titleText=p.title||'';
           const titleHtml=titleText
-            ?`<div class="cp-post-title">${esc(titleText)}</div>`
+            ?`<div class="cp-post-title"${p.newContent?' style="color:#4a86ec;"':''}>${esc(titleText)}</div>`
             :`<div class="cp-post-title" style="color:var(--muted);font-style:italic;font-weight:400">post</div>`;
           const excerptText=p.content?p.content.slice(0,120):'';
           const excerptHtml=excerptText?`<div class="cp-post-excerpt">${esc(excerptText)}</div>`:'';
@@ -3370,6 +3376,7 @@ function openCpPostModal(ds,colKey,postId){
   document.getElementById('cpPostFbLink').value=post?post.fbLink||'':'';
   document.getElementById('cpPostDcLink').value=post?post.discordLink||'':'';
   document.getElementById('cpPostTwLink').value=post?post.twitterLink||'':'';
+  document.getElementById('cpPostNewContent').checked=post?!!post.newContent:false;
   _cpPostImgData=post?post.imageData||null:null;
   document.getElementById('cpPostImgName').textContent=_cpPostImgData?'(obrazek załadowany)':'';
   document.getElementById('cpPostImgClear').style.display=_cpPostImgData?'':'none';
@@ -3394,6 +3401,7 @@ function saveCpPost(){
   const fbLink=document.getElementById('cpPostFbLink').value.trim()||null;
   const discordLink=document.getElementById('cpPostDcLink').value.trim()||null;
   const twitterLink=document.getElementById('cpPostTwLink').value.trim()||null;
+  const newContent=document.getElementById('cpPostNewContent').checked||false;
   const imageData=_cpPostImgData||null;
 
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
@@ -3405,10 +3413,10 @@ function saveCpPost(){
   if(postId){
     const idx=entry.posts[colKey].findIndex(p=>p.id===postId);
     if(idx>=0){
-      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData};
+      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData,newContent};
     }
   }else{
-    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData});
+    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData,newContent});
   }
   save();
   bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
