@@ -434,9 +434,9 @@ body{
 /* Sticky left columns */
 .cp-sticky-1{position:sticky;left:0;z-index:5;}
 .cp-sticky-2{position:sticky;left:100px;z-index:5;box-shadow:3px 0 6px rgba(0,0,0,.5);}
-#cpTbody>tr>td.cp-sticky-1,#cpTbody>tr>td.cp-sticky-2{background:#1a1b26!important;}
-#cpTbody>tr.cp-row-past>td.cp-sticky-1,#cpTbody>tr.cp-row-past>td.cp-sticky-2{background:#141420!important;}
-#cpTbody>tr.cp-row-today>td.cp-sticky-1,#cpTbody>tr.cp-row-today>td.cp-sticky-2{background:#1a1b2e!important;}
+#cpTbody>tr>td.cp-sticky-1,#cpTbody>tr>td.cp-sticky-2{background:linear-gradient(to bottom,#1a1b26,#131320)!important;}
+#cpTbody>tr.cp-row-past>td.cp-sticky-1,#cpTbody>tr.cp-row-past>td.cp-sticky-2{background:linear-gradient(to bottom,#141420,#0d0d18)!important;}
+#cpTbody>tr.cp-row-today>td.cp-sticky-1,#cpTbody>tr.cp-row-today>td.cp-sticky-2{background:linear-gradient(to bottom,#1a1b2e,#131426)!important;}
 #cpTable thead .cp-sticky-1,#cpTable thead .cp-sticky-2{background:#16161e!important;z-index:15;}
 #cpTable .cp-date-cell{min-width:70px;width:70px;text-align:center;vertical-align:middle;padding:4px 5px;}
 .cp-date-dow{font-size:10px;color:var(--muted);}
@@ -453,7 +453,7 @@ body{
 .cp-editable:focus{background:rgba(122,162,247,.08);outline:1px solid var(--blue);}
 .cp-editable:empty::before{content:'+';color:rgba(86,95,137,.4);pointer-events:none;}
 .cp-day-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;text-align:center;min-width:28px;cursor:default;line-height:1.6;}
-.cp-section-tg,.cp-section-mr,.cp-section-cw{background:rgba(255,255,255,.04)!important;}
+.cp-section-tg,.cp-section-mr,.cp-section-cw{background:linear-gradient(to bottom,rgba(255,255,255,.07),rgba(0,0,0,.03))!important;}
 .cp-season-past{opacity:.38;filter:saturate(.25);}
 .cp-th-tg{background:#0f2255!important;color:#9db8f0!important;font-weight:700;}
 .cp-th-mr{background:#2e1d44!important;color:#c4a0e8!important;font-weight:700;}
@@ -462,7 +462,7 @@ body{
 /* Vertical game section separators */
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
-#cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;border-top:2px solid #0d0d0d!important;border-bottom:2px solid #0d0d0d!important;}
+#cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;border-top:2px solid #0d0d0d!important;border-bottom:2px solid #0d0d0d!important;background-image:linear-gradient(to bottom,transparent,rgba(0,0,0,.12));}
 #cpTbody>tr:nth-child(even)>td:not(.cp-sticky-1):not(.cp-sticky-2):not(.cp-section-tg):not(.cp-section-mr):not(.cp-section-cw){background-color:rgba(255,255,255,.025)!important;}
 #cpTbody>tr>td.cp-date-cell{padding:3px 5px;}
 .cp-tooltip{position:relative;}
