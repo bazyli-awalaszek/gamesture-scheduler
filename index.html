@@ -1421,6 +1421,10 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
               <input class="form-check-input" type="checkbox" id="cpPostPromo" style="accent-color:#25e8ff;">
               <label class="form-check-label small" for="cpPostPromo" style="color:#25e8ff;font-weight:600;cursor:pointer;">Promo GStore</label>
             </div>
+            <div class="form-check form-check-inline mb-0" title="Post dotyczy eventu">
+              <input class="form-check-input" type="checkbox" id="cpPostEvent" style="accent-color:#e06666;">
+              <label class="form-check-label small" for="cpPostEvent" style="color:#e06666;font-weight:600;cursor:pointer;">Event</label>
+            </div>
           </div>
         </div>
         <div class="mb-2">
@@ -3009,7 +3013,7 @@ function renderContentPlanner(){
           const A=`data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}"`;
           const thumbHtml=p.imageData?`<img class="cp-post-thumb" src="${p.imageData}" alt="">`:'';
           const titleText=p.title||'';
-          const titleColor=p.promoContent?'#25e8ff':p.newContent?'#4a86ec':null;
+          const titleColor=p.eventContent?'#e06666':p.promoContent?'#25e8ff':p.newContent?'#4a86ec':null;
           const titleStyle=titleColor?` style="color:${titleColor};"`:'';          const titleHtml=titleText
             ?`<div class="cp-post-title"${titleStyle}>${esc(titleText)}</div>`
             :`<div class="cp-post-title" style="color:var(--muted);font-style:italic;font-weight:400">post</div>`;
@@ -3455,6 +3459,7 @@ function openCpPostModal(ds,colKey,postId){
   document.getElementById('cpPostTwLink').value=post?post.twitterLink||'':'';
   document.getElementById('cpPostNewContent').checked=post?!!post.newContent:false;
   document.getElementById('cpPostPromo').checked=post?!!post.promoContent:false;
+  document.getElementById('cpPostEvent').checked=post?!!post.eventContent:false;
   _cpPostImgData=post?post.imageData||null:null;
   document.getElementById('cpPostImgName').textContent=_cpPostImgData?'(obrazek załadowany)':'';
   document.getElementById('cpPostImgClear').style.display=_cpPostImgData?'':'none';
@@ -3494,6 +3499,7 @@ function saveCpPost(){
   const twitterLink=document.getElementById('cpPostTwLink').value.trim()||null;
   const newContent=document.getElementById('cpPostNewContent').checked||false;
   const promoContent=document.getElementById('cpPostPromo').checked||false;
+  const eventContent=document.getElementById('cpPostEvent').checked||false;
   const imageData=_cpPostImgData||null;
 
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
@@ -3505,10 +3511,10 @@ function saveCpPost(){
   if(postId){
     const idx=entry.posts[colKey].findIndex(p=>p.id===postId);
     if(idx>=0){
-      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData,newContent,promoContent};
+      entry.posts[colKey][idx]={...entry.posts[colKey][idx],time,title,content,fbLink,discordLink,twitterLink,imageData,newContent,promoContent,eventContent};
     }
   }else{
-    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData,newContent,promoContent});
+    entry.posts[colKey].push({id:uid(),time,title,content,fbLink,discordLink,twitterLink,imageData,newContent,promoContent,eventContent});
   }
   save();
   bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
@@ -4510,7 +4516,7 @@ function initListeners(){
       if(!post) return;
       const posts=(state.contentPlanner.entries[ds]?.posts?.[col]||[]);
       const idx=posts.findIndex(p=>p.id===postId);
-      const dup={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,newContent:post.newContent,promoContent:post.promoContent};
+      const dup={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,newContent:post.newContent,promoContent:post.promoContent,eventContent:post.eventContent};
       posts.splice(idx+1,0,dup);
       save();
       renderContentPlanner();
