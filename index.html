@@ -453,17 +453,11 @@ body{
 .cp-editable:focus{background:rgba(122,162,247,.08);outline:1px solid var(--blue);}
 .cp-editable:empty::before{content:'+';color:rgba(86,95,137,.4);pointer-events:none;}
 .cp-day-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;text-align:center;min-width:28px;cursor:default;line-height:1.6;}
-.cp-section-tg{background:rgba(26,52,100,.35)!important;}
-.cp-section-mr{background:rgba(65,42,90,.35)!important;}
-.cp-section-cw{background:rgba(20,65,105,.35)!important;}
+.cp-section-tg,.cp-section-mr,.cp-section-cw{background:rgba(255,255,255,.04)!important;}
 .cp-th-tg{background:#0f2255!important;color:#9db8f0!important;font-weight:700;}
 .cp-th-mr{background:#2e1d44!important;color:#c4a0e8!important;font-weight:700;}
 .cp-th-cw{background:#0d3d6e!important;color:#7dd4f8!important;font-weight:700;}
 .cp-month-sep td{background:#1a1b2e!important;border-top:2px solid var(--border2)!important;padding:2px 8px;font-size:11px;font-weight:600;color:var(--muted);}
-/* Alternating season colors per game section — same hue, higher opacity */
-.cp-tg-alt{background:rgba(26,52,100,.62)!important;}
-.cp-mr-alt{background:rgba(65,42,90,.62)!important;}
-.cp-cw-alt{background:rgba(20,65,105,.62)!important;}
 /* Vertical game section separators */
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
@@ -3019,15 +3013,15 @@ function renderContentPlanner(){
           <div class="${dateNumClass}">${p2(d)}/${p2(month+1)}</div>
           ${holidayHtml}
         </td>
-        <td class="cp-section-tg cp-sec-first${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
-        <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}" style="width:60px;line-height:1.6;">${tgEvChips}</td>
-        <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}">${renderPostCards('tgRecurring')}</td>
-        <td class="cp-section-tg${tgSeason&&tgSeason.seasonIdx%2===1?' cp-tg-alt':''}">${renderPostCards('tgPlanned')}</td>
-        <td class="cp-section-mr cp-sec-first${mrSeason&&mrSeason.seasonIdx%2===1?' cp-mr-alt':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
-        <td class="cp-section-mr${mrSeason&&mrSeason.seasonIdx%2===1?' cp-mr-alt':''}">${renderPostCards('mrRecurring')}</td>
-        <td class="cp-section-mr${mrSeason&&mrSeason.seasonIdx%2===1?' cp-mr-alt':''}">${renderPostCards('mrPlanned')}</td>
-        <td class="cp-section-cw cp-sec-first${cwSeason&&cwSeason.seasonIdx%2===1?' cp-cw-alt':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#7dd4f8')}</td>
-        <td class="cp-section-cw${cwSeason&&cwSeason.seasonIdx%2===1?' cp-cw-alt':''}">${renderPostCards('cwContent')}</td>
+        <td class="cp-section-tg cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
+        <td class="cp-section-tg" style="width:60px;line-height:1.6;">${tgEvChips}</td>
+        <td class="cp-section-tg">${renderPostCards('tgRecurring')}</td>
+        <td class="cp-section-tg">${renderPostCards('tgPlanned')}</td>
+        <td class="cp-section-mr cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
+        <td class="cp-section-mr">${renderPostCards('mrRecurring')}</td>
+        <td class="cp-section-mr">${renderPostCards('mrPlanned')}</td>
+        <td class="cp-section-cw cp-sec-first" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#7dd4f8')}</td>
+        <td class="cp-section-cw">${renderPostCards('cwContent')}</td>
         <td style="border:none;background:transparent;"></td>
       </tr>`;
     }
