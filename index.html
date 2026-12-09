@@ -461,7 +461,7 @@ body{
 /* Vertical game section separators */
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
-#cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;}
+#cpTbody>tr>td{vertical-align:top!important;padding:3px 5px;border-top:2px solid #0d0d0d!important;border-bottom:2px solid #0d0d0d!important;}
 #cpTbody>tr:nth-child(even)>td:not(.cp-sticky-1):not(.cp-sticky-2):not(.cp-section-tg):not(.cp-section-mr):not(.cp-section-cw){background-color:rgba(255,255,255,.025)!important;}
 #cpTbody>tr>td.cp-date-cell{padding:3px 5px;}
 .cp-tooltip{position:relative;}
@@ -483,7 +483,7 @@ body{
 .cp-post-title{font-size:11px;font-weight:700;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cp-post-excerpt{font-size:10px;color:var(--dark2);overflow:hidden;max-height:60px;line-height:1.35;white-space:pre-wrap;word-break:break-word;}
 .cp-post-meta{display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
-.cp-post-btn-content,.cp-post-btn-fb,.cp-post-btn-dc,.cp-post-btn-tw,.cp-post-btn-planned{
+.cp-post-btn-content,.cp-post-btn-fb,.cp-post-btn-dc,.cp-post-btn-tw,.cp-post-btn-planned,.cp-post-btn-transfer{
   background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:3px;
   color:var(--fg);cursor:pointer;font-size:9px;font-weight:700;padding:1px 5px;
 }
@@ -492,10 +492,14 @@ body{
 .cp-post-btn-tw{color:#1d9bf0;}
 .cp-post-btn-planned{color:var(--muted);}
 .cp-post-btn-planned.active{color:#9ece6a;border-color:#9ece6a;background:rgba(158,206,106,.12);}
-.cp-post-btn-content:hover,.cp-post-btn-fb:hover,.cp-post-btn-dc:hover,.cp-post-btn-tw:hover,.cp-post-btn-planned:hover{
+.cp-post-btn-transfer{color:var(--muted);}
+.cp-post-btn-transfer.active{color:#e0af68;border-color:#e0af68;background:rgba(224,175,104,.12);}
+.cp-post-btn-content:hover,.cp-post-btn-fb:hover,.cp-post-btn-dc:hover,.cp-post-btn-tw:hover,.cp-post-btn-planned:hover,.cp-post-btn-transfer:hover{
   background:rgba(255,255,255,.12);
 }
 .cp-post-card.cp-post-planned{opacity:.45;}
+.cp-post-card.cp-post-transferred{opacity:.55;}
+.cp-post-copy-badge{font-size:8px;font-weight:700;color:#565f89;background:rgba(86,95,137,.15);border:1px solid rgba(86,95,137,.3);border-radius:3px;padding:0 4px;line-height:1.6;}
 .cp-add-post-btn{
   display:block;width:100%;background:none;border:1px dashed var(--border);border-radius:4px;
   color:var(--muted);cursor:pointer;font-size:10px;padding:2px 0;margin-top:2px;text-align:center;
@@ -868,6 +872,7 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
     <div style="margin-left:auto;display:flex;gap:6px;">
       <button class="btn btn-sm btn-outline-secondary" id="cpTgEvents">⚡ Events</button>
       <button class="btn btn-sm btn-outline-secondary" id="cpSeasons">🗓️ Sezony</button>
+      <button class="btn btn-sm btn-outline-warning" id="cpCopySeason" title="Kopiuj posty TG Recurring do następnego sezonu">📋 Kopiuj TG →</button>
     </div>
   </div>
   <div class="cp-table-wrap" id="cpTableWrap">
@@ -1291,6 +1296,10 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
           <div>
             <label class="form-label" style="font-size:11px;margin-bottom:3px;">Data startu (dd/mm/yyyy)</label>
             <input type="text" class="form-control form-control-sm dm-inp" id="seaStart" placeholder="dd/mm/yyyy" style="width:130px;">
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;margin-bottom:3px;">Liczba dni</label>
+            <input type="number" class="form-control form-control-sm" id="seaDays" value="30" min="1" max="365" style="width:70px;">
           </div>
           <div>
             <label class="form-label" style="font-size:11px;margin-bottom:3px;">Tytuł (opcjonalnie)</label>
@@ -2861,9 +2870,8 @@ function getSeasonForDate(game,dateStr){
       total=new Date(Date.UTC(sy,sm,0)).getDate(); // days in that month
       endDate=new Date(Date.UTC(sy,sm,0)); // last day of month
     } else {
-      // 30 days
-      total=30;
-      endDate=new Date(Date.UTC(sy,sm-1,sd+29));
+      total=season.days||30;
+      endDate=new Date(Date.UTC(sy,sm-1,sd+total-1));
     }
     if(dDate>=startDate&&dDate<=endDate){
       const diffMs=dDate-startDate;
@@ -2982,8 +2990,11 @@ function renderContentPlanner(){
           const dcBtn=p.discordLink?`<button class="cp-post-btn-dc" data-action="cp-copy-dc" ${A}>DC</button>`:'';
           const twBtn=p.twitterLink?`<button class="cp-post-btn-tw" data-action="cp-copy-tw" ${A}>X</button>`:'';
           const plannedClass=p.planned?' cp-post-planned':'';
+          const transferredClass=p.transferred?' cp-post-transferred':'';
           const plannedBtn=`<button class="cp-post-btn-planned${p.planned?' active':''}" data-action="cp-toggle-planned" ${A} title="Zaplanowany">✓</button>`;
-          return`<div class="cp-post-card${plannedClass}" ${A}>
+          const transferBtn=(colKey==='tgRecurring'&&!p.isCopy)?`<button class="cp-post-btn-transfer${p.transferred?' active':''}" data-action="cp-toggle-transfer" ${A} title="Przeniesiony">→</button>`:'';
+          const copyBadge=p.isCopy?`<span class="cp-post-copy-badge">KOPIA</span>`:'';
+          return`<div class="cp-post-card${plannedClass}${transferredClass}" ${A}>
             <div class="cp-post-body">
               ${thumbHtml}
               <div class="cp-post-main">
@@ -2991,6 +3002,8 @@ function renderContentPlanner(){
                   <span class="cp-post-drag-handle">⠿</span>
                   ${timeHtml}
                   ${plannedBtn}
+                  ${transferBtn}
+                  ${copyBadge}
                   ${fbBtn}${dcBtn}${twBtn}
                   <button class="cp-post-btn-content" data-action="cp-copy-content" ${A} title="Kopiuj treść">📋</button>
                 </div>
@@ -3122,7 +3135,7 @@ function renderSeasonList(){
     for(const s of gs){
       const endStr=s.game==='Cooking Wars'?
         (()=>{const[sy,sm]=s.startDate.split('-').map(Number);const last=new Date(Date.UTC(sy,sm,0));return `${p2(last.getDate())}/${p2(last.getMonth()+1)}/${last.getFullYear()}`;})():
-        (()=>{const[sy,sm,sd]=s.startDate.split('-').map(Number);const e=new Date(Date.UTC(sy,sm-1,sd+29));return `${p2(e.getDate())}/${p2(e.getMonth()+1)}/${e.getFullYear()}`;})();
+        (()=>{const[sy,sm,sd]=s.startDate.split('-').map(Number);const total=s.days||30;const e=new Date(Date.UTC(sy,sm-1,sd+total-1));return `${p2(e.getDate())}/${p2(e.getMonth()+1)}/${e.getFullYear()}`;})();
       const[sy,sm,sd]=s.startDate.split('-').map(Number);
       const startFmt=`${p2(sd)}/${p2(sm)}/${sy}`;
       html+=`<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border2);border-radius:5px;margin-bottom:4px;background:var(--card);">
@@ -3142,12 +3155,13 @@ function addSeason(){
   const startRaw=document.getElementById('seaStart').value.trim();
   const title=document.getElementById('seaTitle').value.trim();
   const theme=document.getElementById('seaTheme').value.trim();
+  const days=Math.max(1,parseInt(document.getElementById('seaDays').value)||30);
   if(!number||number<1){alert('Podaj numer sezonu.');return;}
   const startDate=parseDateInput(startRaw);
   if(!startDate){alert('Nieprawidłowa data startu. Użyj formatu dd/mm/yyyy.');return;}
   const id=uid();
   if(!state.contentPlanner.seasons) state.contentPlanner.seasons=[];
-  state.contentPlanner.seasons.push({id,game,number,startDate,title,theme});
+  state.contentPlanner.seasons.push({id,game,number,startDate,title,theme,days});
   save();
   renderSeasonList();
   if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
@@ -3155,6 +3169,7 @@ function addSeason(){
   document.getElementById('seaStart').value='';
   document.getElementById('seaTitle').value='';
   document.getElementById('seaTheme').value='';
+  document.getElementById('seaDays').value='30';
 }
 
 function deleteSeason(id){
@@ -3162,6 +3177,40 @@ function deleteSeason(id){
   save();
   renderSeasonList();
   if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+}
+
+function copyCpSeasonPosts(){
+  const tgSeasons=(state.contentPlanner.seasons||[])
+    .filter(s=>s.game==='The Gang')
+    .sort((a,b)=>a.startDate.localeCompare(b.startDate));
+  if(tgSeasons.length<2){alert('Potrzebujesz co najmniej 2 sezony TG, żeby skopiować posty.');return;}
+  const src=tgSeasons[tgSeasons.length-2];
+  const dst=tgSeasons[tgSeasons.length-1];
+  const srcDays=src.days||30;
+  if(!confirm(`Skopiować posty TG Recurring z S${src.number} do S${dst.number}?\n\nKopie i posty oznaczone jako kopia nie będą kopiowane. Skopiowane posty nie będą oznaczone jako przeniesione.`)) return;
+  if(!state.contentPlanner.entries) state.contentPlanner.entries={};
+  let copied=0;
+  for(let d=0;d<srcDays;d++){
+    const srcDs=_cpDayOffset(src.startDate,d);
+    const dstDs=_cpDayOffset(dst.startDate,d);
+    const srcPosts=((state.contentPlanner.entries[srcDs]?.posts)||{}).tgRecurring||[];
+    const originals=srcPosts.filter(p=>!p.isCopy);
+    if(!originals.length) continue;
+    if(!state.contentPlanner.entries[dstDs]) state.contentPlanner.entries[dstDs]={};
+    if(!state.contentPlanner.entries[dstDs].posts) state.contentPlanner.entries[dstDs].posts={};
+    if(!state.contentPlanner.entries[dstDs].posts.tgRecurring) state.contentPlanner.entries[dstDs].posts.tgRecurring=[];
+    for(const p of originals){
+      state.contentPlanner.entries[dstDs].posts.tgRecurring.push({
+        id:uid(),time:p.time,title:p.title,content:p.content,
+        imageData:p.imageData,fbLink:p.fbLink,discordLink:p.discordLink,
+        twitterLink:p.twitterLink,planned:false
+      });
+      copied++;
+    }
+  }
+  save();
+  renderContentPlanner();
+  alert(`Skopiowano ${copied} postów z S${src.number} do S${dst.number}.`);
 }
 
 // ═══════════════════════════════════════
@@ -4311,6 +4360,29 @@ function initListeners(){
       return;
     }
 
+    if(action==='cp-toggle-transfer'){
+      e.stopPropagation();
+      const btn=e.target.closest('[data-action]');
+      const ds=btn.dataset.ds;
+      const col=btn.dataset.col;
+      const postId=btn.dataset.postId;
+      const post=getCpPost(ds,col,postId);
+      if(!post) return;
+      const posts=(state.contentPlanner.entries[ds]?.posts?.[col]||[]);
+      const idx=posts.findIndex(p=>p.id===postId);
+      if(!post.transferred){
+        post.transferred=true;
+        const copy={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,isCopy:true};
+        posts.splice(idx+1,0,copy);
+      } else {
+        post.transferred=false;
+        if(posts[idx+1]?.isCopy) posts.splice(idx+1,1);
+      }
+      save();
+      renderContentPlanner();
+      return;
+    }
+
     if(action==='cp-copy-content'||action==='cp-copy-fb'||action==='cp-copy-dc'||action==='cp-copy-tw'){
       e.stopPropagation();
       const btn=e.target.closest('[data-action]');
@@ -4353,6 +4425,7 @@ function initListeners(){
   document.getElementById('seasonList').addEventListener('click',e=>{
     if(e.target.dataset.delSeason) deleteSeason(e.target.dataset.delSeason);
   });
+  document.getElementById('cpCopySeason').addEventListener('click',copyCpSeasonPosts);
 
   // Recurring
   document.getElementById('btnSearch').addEventListener('click',openSearchModal);
