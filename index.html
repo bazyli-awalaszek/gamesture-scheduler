@@ -1350,7 +1350,8 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
     <div id="cpEvTypesList"></div>
     <div style="display:flex;gap:4px;margin-top:6px;border-top:1px solid var(--border);padding-top:6px;">
       <input type="text" id="cpEvNewTypeLabel" class="form-control form-control-sm" placeholder="Skrót (np. ABC)" style="font-size:11px;flex:1;">
-      <input type="color" id="cpEvNewTypeColor" value="#3d59a1" style="width:30px;height:28px;padding:1px;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:none;">
+      <input type="color" id="cpEvNewTypeColor" value="#3d59a1" style="width:28px;height:28px;padding:1px;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:none;">
+      <input type="text" id="cpEvNewTypeColorHex" value="#3d59a1" maxlength="7" class="form-control form-control-sm" style="font-size:10px;width:68px;font-family:monospace;">
       <button id="cpEvNewTypeAdd" class="btn btn-sm btn-outline-secondary" style="font-size:11px;padding:1px 8px;">+</button>
     </div>
   </div>
@@ -3196,6 +3197,8 @@ function renderCpEvTypesList(){
       data-upd-type-label="${esc(t.id)}">
     <input type="color" value="${t.color}" style="width:28px;height:26px;padding:1px;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:none;"
       data-upd-type-color="${esc(t.id)}">
+    <input type="text" value="${t.color}" maxlength="7" class="form-control form-control-sm" style="font-size:10px;width:68px;font-family:monospace;"
+      data-upd-type-hex="${esc(t.id)}">
     <button style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 2px;line-height:1;"
       data-del-tg-type="${esc(t.id)}">✕</button>
   </div>`).join('');
@@ -4162,6 +4165,13 @@ function initListeners(){
   });
   document.getElementById('cpEvNewTypeAdd').addEventListener('click',addTgEvType);
   document.getElementById('cpEvNewTypeLabel').addEventListener('keydown',e=>{if(e.key==='Enter')addTgEvType();});
+  document.getElementById('cpEvNewTypeColor').addEventListener('input',e=>{
+    document.getElementById('cpEvNewTypeColorHex').value=e.target.value;
+  });
+  document.getElementById('cpEvNewTypeColorHex').addEventListener('input',e=>{
+    const v=e.target.value.trim();
+    if(/^#[0-9a-fA-F]{6}$/.test(v)) document.getElementById('cpEvNewTypeColor').value=v;
+  });
   document.getElementById('cpEvTypesList').addEventListener('input',e=>{
     const types=state.contentPlanner.tgEventTypes||[];
     if(e.target.dataset.updTypeLabel!==undefined){
@@ -4170,8 +4180,23 @@ function initListeners(){
     } else if(e.target.dataset.updTypeColor!==undefined){
       const t=types.find(x=>x.id===e.target.dataset.updTypeColor);
       if(t){t.color=e.target.value;save();
-        const chip=e.target.closest('div').querySelector('.cp-ev-chip');
+        const row=e.target.closest('div');
+        const chip=row.querySelector('.cp-ev-chip');
+        const hexInp=row.querySelector('[data-upd-type-hex]');
         if(chip) chip.style.background=e.target.value;
+        if(hexInp) hexInp.value=e.target.value;
+        if(document.getElementById('cpPanel').classList.contains('active'))renderContentPlanner();
+      }
+    } else if(e.target.dataset.updTypeHex!==undefined){
+      const v=e.target.value.trim();
+      if(!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+      const t=types.find(x=>x.id===e.target.dataset.updTypeHex);
+      if(t){t.color=v;save();
+        const row=e.target.closest('div');
+        const colorInp=row.querySelector('[data-upd-type-color]');
+        const chip=row.querySelector('.cp-ev-chip');
+        if(colorInp) colorInp.value=v;
+        if(chip) chip.style.background=v;
         if(document.getElementById('cpPanel').classList.contains('active'))renderContentPlanner();
       }
     }
