@@ -1281,6 +1281,25 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
       <div class="modal-body">
         <div id="seasonList" style="margin-bottom:16px;max-height:300px;overflow-y:auto;"></div>
         <hr style="border-color:var(--border2);margin:12px 0;">
+        <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);">EMOTKI GLOBALNE (DOSTĘPNE WE WSZYSTKICH SEZONACH)</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;width:110px;color:var(--dark2);flex-shrink:0;">The Gang</span>
+            <input type="text" class="form-control form-control-sm" id="gameEmojisTG" placeholder="🔥❤️😊🎉" style="font-size:16px;flex:1;">
+            <button class="btn btn-secondary btn-sm" onclick="saveGameEmojis('The Gang')" style="white-space:nowrap;">Zapisz</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;width:110px;color:var(--dark2);flex-shrink:0;">Mafia Rivals</span>
+            <input type="text" class="form-control form-control-sm" id="gameEmojisMR" placeholder="🔫💰🃏🎲" style="font-size:16px;flex:1;">
+            <button class="btn btn-secondary btn-sm" onclick="saveGameEmojis('Mafia Rivals')" style="white-space:nowrap;">Zapisz</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;width:110px;color:var(--dark2);flex-shrink:0;">Cooking Wars</span>
+            <input type="text" class="form-control form-control-sm" id="gameEmojisCW" placeholder="🍕🍔🍳🍰" style="font-size:16px;flex:1;">
+            <button class="btn btn-secondary btn-sm" onclick="saveGameEmojis('Cooking Wars')" style="white-space:nowrap;">Zapisz</button>
+          </div>
+        </div>
+        <hr style="border-color:var(--border2);margin:12px 0;">
         <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);" id="seaFormLabel">DODAJ SEZON</div>
         <input type="hidden" id="seaEditId" value="">
         <div class="d-flex gap-2 flex-wrap align-items-end">
@@ -1649,6 +1668,7 @@ function migrateData(s){
   if(!s.contentPlanner.seasons) s.contentPlanner.seasons=[];
   if(!s.contentPlanner.entries) s.contentPlanner.entries={};
   if(!s.contentPlanner.tgEvents) s.contentPlanner.tgEvents=[];
+  if(!s.contentPlanner.gameEmojis) s.contentPlanner.gameEmojis={};
   if(!s.contentPlanner.tgEventTypes) s.contentPlanner.tgEventTypes=[
     {id:'BRQ',label:'BRQ',color:'#3d59a1'},
     {id:'RST',label:'RST',color:'#f7768e'},
@@ -3154,6 +3174,10 @@ function switchView(view){
 
 function openSeasonModal(){
   renderSeasonList();
+  const ge=state.contentPlanner.gameEmojis||{};
+  document.getElementById('gameEmojisTG').value=(ge['The Gang']||[]).join('');
+  document.getElementById('gameEmojisMR').value=(ge['Mafia Rivals']||[]).join('');
+  document.getElementById('gameEmojisCW').value=(ge['Cooking Wars']||[]).join('');
   bootstrap.Modal.getOrCreateInstance(document.getElementById('seasonModal')).show();
 }
 
@@ -3189,6 +3213,14 @@ function renderSeasonList(){
     html+='</div>';
   }
   document.getElementById('seasonList').innerHTML=html;
+}
+
+function saveGameEmojis(game){
+  const idMap={'The Gang':'gameEmojisTG','Mafia Rivals':'gameEmojisMR','Cooking Wars':'gameEmojisCW'};
+  const val=document.getElementById(idMap[game]).value;
+  if(!state.contentPlanner.gameEmojis) state.contentPlanner.gameEmojis={};
+  state.contentPlanner.gameEmojis[game]=splitEmojis(val);
+  save();
 }
 
 function splitEmojis(str){
@@ -3477,11 +3509,14 @@ function openCpPostModal(ds,colKey,postId){
   const colGameMap={tgRecurring:'The Gang',tgPlanned:'The Gang',mrRecurring:'Mafia Rivals',mrPlanned:'Mafia Rivals',cwContent:'Cooking Wars'};
   const emojiGame=colGameMap[colKey]||null;
   const emojiBar=document.getElementById('cpPostEmojiBar');
+  const globalEmojis=emojiGame&&state.contentPlanner.gameEmojis&&state.contentPlanner.gameEmojis[emojiGame]?state.contentPlanner.gameEmojis[emojiGame]:[];
   const seasonInfo=emojiGame?getSeasonForDate(emojiGame,ds):null;
-  const emojis=seasonInfo&&seasonInfo.season.emojis&&seasonInfo.season.emojis.length?seasonInfo.season.emojis:[];
-  if(emojis.length){
+  const seasonEmojis=seasonInfo&&seasonInfo.season.emojis&&seasonInfo.season.emojis.length?seasonInfo.season.emojis:[];
+  if(globalEmojis.length||seasonEmojis.length){
+    const btn=em=>`<button type="button" style="background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:16px;padding:1px 5px;line-height:1.4;" data-emoji="${esc(em)}">${em}</button>`;
+    const sep=globalEmojis.length&&seasonEmojis.length?`<span style="color:var(--border2);font-size:12px;align-self:center;padding:0 2px;">|</span>`:'';
     emojiBar.style.display='flex';
-    emojiBar.innerHTML=emojis.map(em=>`<button type="button" style="background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:4px;cursor:pointer;font-size:16px;padding:1px 5px;line-height:1.4;" data-emoji="${esc(em)}">${em}</button>`).join('');
+    emojiBar.innerHTML=globalEmojis.map(btn).join('')+sep+seasonEmojis.map(btn).join('');
   }else{
     emojiBar.style.display='none';
     emojiBar.innerHTML='';
