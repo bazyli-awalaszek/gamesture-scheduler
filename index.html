@@ -2939,6 +2939,79 @@ function cpSeasonDayHtml(seasonInfo,color){
   return `<div class="cp-day-chip cp-tooltip" style="background:${color}22;color:${color};border:1px solid ${color}44;" title="${esc(title)}">${dayNum}</div>`;
 }
 
+function buildCpPostCardsHtml(ds,colKey){
+  const entry=(state.contentPlanner.entries||{})[ds]||{};
+  const posts=[...((entry.posts||{})[colKey]||[])].sort((a,b)=>{
+    if(!a.time&&!b.time)return 0;if(!a.time)return 1;if(!b.time)return -1;
+    return a.time.localeCompare(b.time);
+  });
+  const cards=posts.map(p=>{
+    const A=`data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}"`;
+    const thumbHtml=p.imageData?`<img class="cp-post-thumb" src="${p.imageData}" alt="">`:'';
+    const titleText=p.title||'';
+    const titleColor=p.eventContent?'#e06666':p.promoContent?'#25e8ff':p.newContent?'#4a86ec':null;
+    const titleStyle=titleColor?` style="color:${titleColor};"`:'';
+    const titleHtml=titleText
+      ?`<div class="cp-post-title"${titleStyle}>${esc(titleText)}</div>`
+      :`<div class="cp-post-title" style="color:var(--muted);font-style:italic;font-weight:400">post</div>`;
+    const excerptText=p.content?p.content.slice(0,120):'';
+    const excerptHtml=excerptText?`<div class="cp-post-excerpt">${esc(excerptText)}</div>`:'';
+    const timeHtml=p.time?`<span class="cp-post-time">${esc(p.time)}</span>`:'';
+    const fbBtn=p.fbLink?`<button class="cp-post-btn-fb" data-action="cp-copy-fb" ${A}>FB</button>`:'';
+    const dcBtn=p.discordLink?`<button class="cp-post-btn-dc" data-action="cp-copy-dc" ${A}>DC</button>`:'';
+    const twBtn=p.twitterLink?`<button class="cp-post-btn-tw" data-action="cp-copy-tw" ${A}>X</button>`:'';
+    const plannedClass=p.planned?' cp-post-planned':'';
+    const transferredClass=p.transferred?' cp-post-transferred':'';
+    const eventClass=p.eventContent?' cp-post-event':'';
+    const plannedBtn=`<button class="cp-post-btn-planned${p.planned?' active':''}" data-action="cp-toggle-planned" ${A} title="Zaplanowany">✓</button>`;
+    const transferBtn=(colKey==='tgRecurring'&&!p.isCopy)?`<button class="cp-post-btn-transfer${p.transferred?' active':''}" data-action="cp-toggle-transfer" ${A} title="Przeniesiony">→</button>`:'';
+    const duplicateBtn=(colKey==='tgPlanned'||colKey==='mrPlanned'||colKey==='cwContent')?`<button class="cp-post-btn-content" data-action="cp-duplicate-post" ${A} title="Duplikuj post">⧉</button>`:'';
+    const copyBadge=p.isCopy?`<span class="cp-post-copy-badge">KOPIA</span>`:'';
+    return`<div class="cp-post-card${plannedClass}${transferredClass}${eventClass}" ${A}><div class="cp-post-body">${thumbHtml}<div class="cp-post-main"><div class="cp-post-meta"><span class="cp-post-drag-handle">⠿</span>${timeHtml}${plannedBtn}${transferBtn}${copyBadge}${fbBtn}${dcBtn}${twBtn}${duplicateBtn}<button class="cp-post-btn-content" data-action="cp-copy-content" ${A} title="Kopiuj treść">📋</button></div>${titleHtml}${excerptHtml}</div></div></div>`;
+  }).join('');
+  return`<div class="cp-cell-posts" data-posts-ds="${esc(ds)}" data-posts-col="${esc(colKey)}">${cards}</div><button class="cp-add-post-btn" data-action="cp-add-post" data-ds="${esc(ds)}" data-col="${esc(colKey)}">+ post</button>`;
+}
+
+function _initCpSortable(container){
+  const col=container.dataset.postsCol;
+  const dragGroup=col.startsWith('tg')?'tg':col.startsWith('mr')?'mr':'cw';
+  Sortable.create(container,{group:dragGroup,animation:120,ghostClass:'sortable-ghost',handle:'.cp-post-drag-handle',
+    onEnd(evt){
+      const fromDs=evt.from.dataset.postsDs,fromCol=evt.from.dataset.postsCol;
+      const toDs=evt.to.dataset.postsDs,toCol=evt.to.dataset.postsCol;
+      const movedId=evt.item.dataset.postId;
+      if(fromDs===toDs&&fromCol===toCol){
+        const ids=[...evt.to.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
+        const e2=state.contentPlanner.entries[fromDs];
+        if(!e2?.posts?.[fromCol])return;
+        const byId={};e2.posts[fromCol].forEach(p=>byId[p.id]=p);
+        e2.posts[fromCol]=ids.map(id=>byId[id]).filter(Boolean);save();
+      }else{
+        const fromEntry=state.contentPlanner.entries[fromDs];
+        if(!fromEntry?.posts?.[fromCol])return;
+        const movedPost=fromEntry.posts[fromCol].find(p=>p.id===movedId);if(!movedPost)return;
+        fromEntry.posts[fromCol]=fromEntry.posts[fromCol].filter(p=>p.id!==movedId);
+        if(!state.contentPlanner.entries[toDs])state.contentPlanner.entries[toDs]={};
+        const toEntry=state.contentPlanner.entries[toDs];
+        if(!toEntry.posts)toEntry.posts={};if(!toEntry.posts[toCol])toEntry.posts[toCol]=[];
+        const toIds=[...evt.to.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
+        const idx=toIds.indexOf(movedId);
+        if(idx>=0)toEntry.posts[toCol].splice(idx,0,movedPost);else toEntry.posts[toCol].push(movedPost);
+        save();setTimeout(()=>renderContentPlanner(),0);
+      }
+    }
+  });
+}
+
+function refreshCpCell(ds,colKey){
+  const postsDiv=document.querySelector(`.cp-cell-posts[data-posts-ds="${ds}"][data-posts-col="${colKey}"]`);
+  if(!postsDiv){renderContentPlanner();return;}
+  const td=postsDiv.closest('td');if(!td)return;
+  td.innerHTML=buildCpPostCardsHtml(ds,colKey);
+  const newDiv=td.querySelector('.cp-cell-posts');
+  if(newDiv)_initCpSortable(newDiv);
+}
+
 function _cpGetMonths(){
   const now=new Date();
   let startY=now.getFullYear(), startM=now.getMonth()-3;
@@ -3063,58 +3136,6 @@ function renderContentPlanner(){
         return`<span class="cp-ev-chip" style="background:${cfg.color}">${cfg.label}</span>`;
       }).join('');
 
-      // Post cards helper
-      const renderPostCards=(colKey,secClass='')=>{
-        const posts=[...((entry.posts||{})[colKey]||[])].sort((a,b)=>{
-          if(!a.time&&!b.time) return 0;
-          if(!a.time) return 1;
-          if(!b.time) return -1;
-          return a.time.localeCompare(b.time);
-        });
-        const cards=posts.map(p=>{
-          const A=`data-post-id="${esc(p.id)}" data-ds="${esc(ds)}" data-col="${esc(colKey)}"`;
-          const thumbHtml=p.imageData?`<img class="cp-post-thumb" src="${p.imageData}" alt="">`:'';
-          const titleText=p.title||'';
-          const titleColor=p.eventContent?'#e06666':p.promoContent?'#25e8ff':p.newContent?'#4a86ec':null;
-          const titleStyle=titleColor?` style="color:${titleColor};"`:'';          const titleHtml=titleText
-            ?`<div class="cp-post-title"${titleStyle}>${esc(titleText)}</div>`
-            :`<div class="cp-post-title" style="color:var(--muted);font-style:italic;font-weight:400">post</div>`;
-          const excerptText=p.content?p.content.slice(0,120):'';
-          const excerptHtml=excerptText?`<div class="cp-post-excerpt">${esc(excerptText)}</div>`:'';
-          const timeHtml=p.time?`<span class="cp-post-time">${esc(p.time)}</span>`:'';
-          const fbBtn=p.fbLink?`<button class="cp-post-btn-fb" data-action="cp-copy-fb" ${A}>FB</button>`:'';
-          const dcBtn=p.discordLink?`<button class="cp-post-btn-dc" data-action="cp-copy-dc" ${A}>DC</button>`:'';
-          const twBtn=p.twitterLink?`<button class="cp-post-btn-tw" data-action="cp-copy-tw" ${A}>X</button>`:'';
-          const plannedClass=p.planned?' cp-post-planned':'';
-          const transferredClass=p.transferred?' cp-post-transferred':'';
-          const eventClass=p.eventContent?' cp-post-event':'';
-          const plannedBtn=`<button class="cp-post-btn-planned${p.planned?' active':''}" data-action="cp-toggle-planned" ${A} title="Zaplanowany">✓</button>`;
-          const transferBtn=(colKey==='tgRecurring'&&!p.isCopy)?`<button class="cp-post-btn-transfer${p.transferred?' active':''}" data-action="cp-toggle-transfer" ${A} title="Przeniesiony">→</button>`:'';
-          const duplicateBtn=(colKey==='tgPlanned'||colKey==='mrPlanned'||colKey==='cwContent')?`<button class="cp-post-btn-content" data-action="cp-duplicate-post" ${A} title="Duplikuj post">⧉</button>`:'';
-          const copyBadge=p.isCopy?`<span class="cp-post-copy-badge">KOPIA</span>`:'';
-          return`<div class="cp-post-card${plannedClass}${transferredClass}${eventClass}" ${A}>
-            <div class="cp-post-body">
-              ${thumbHtml}
-              <div class="cp-post-main">
-                <div class="cp-post-meta">
-                  <span class="cp-post-drag-handle">⠿</span>
-                  ${timeHtml}
-                  ${plannedBtn}
-                  ${transferBtn}
-                  ${copyBadge}
-                  ${fbBtn}${dcBtn}${twBtn}
-                  ${duplicateBtn}
-                  <button class="cp-post-btn-content" data-action="cp-copy-content" ${A} title="Kopiuj treść">📋</button>
-                </div>
-                ${titleHtml}
-                ${excerptHtml}
-              </div>
-            </div>
-          </div>`;
-        }).join('');
-        return`<div class="cp-cell-posts" data-posts-ds="${esc(ds)}" data-posts-col="${esc(colKey)}">${cards}</div>
-          <button class="cp-add-post-btn" data-action="cp-add-post" data-ds="${esc(ds)}" data-col="${esc(colKey)}">+ post</button>`;
-      };
 
       rows+=`<tr class="${dateRowClass}" data-ds="${esc(ds)}">
         <td class="cp-sticky-1">
@@ -3127,13 +3148,13 @@ function renderContentPlanner(){
         </td>
         <td class="cp-section-tg cp-sec-first${tgPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
         <td class="cp-section-tg${tgPast?' cp-season-past':''}" style="width:36px;min-width:36px;line-height:1.6;">${tgEvChips}</td>
-        <td class="cp-section-tg${tgPast?' cp-season-past':''}">${renderPostCards('tgRecurring')}</td>
-        <td class="cp-section-tg${tgPast?' cp-season-past':''}">${renderPostCards('tgPlanned')}</td>
+        <td class="cp-section-tg${tgPast?' cp-season-past':''}">${buildCpPostCardsHtml(ds,'tgRecurring')}</td>
+        <td class="cp-section-tg${tgPast?' cp-season-past':''}">${buildCpPostCardsHtml(ds,'tgPlanned')}</td>
         <td class="cp-section-mr cp-sec-first${mrPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(mrSeason,'#c4a0e8')}</td>
-        <td class="cp-section-mr${mrPast?' cp-season-past':''}">${renderPostCards('mrRecurring')}</td>
-        <td class="cp-section-mr${mrPast?' cp-season-past':''}">${renderPostCards('mrPlanned')}</td>
+        <td class="cp-section-mr${mrPast?' cp-season-past':''}">${buildCpPostCardsHtml(ds,'mrRecurring')}</td>
+        <td class="cp-section-mr${mrPast?' cp-season-past':''}">${buildCpPostCardsHtml(ds,'mrPlanned')}</td>
         <td class="cp-section-cw cp-sec-first${cwPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(cwSeason,'#7dd4f8')}</td>
-        <td class="cp-section-cw${cwPast?' cp-season-past':''}">${renderPostCards('cwContent')}</td>
+        <td class="cp-section-cw${cwPast?' cp-season-past':''}">${buildCpPostCardsHtml(ds,'cwContent')}</td>
         <td style="border:none;background:transparent;"></td>
       </tr>`;
     }
@@ -3142,49 +3163,7 @@ function renderContentPlanner(){
   updateCpSelectionUI();
 
   // Init Sortable on post containers (cross-day drag within same column)
-  tbody.querySelectorAll('.cp-cell-posts').forEach(container=>{
-    const col=container.dataset.postsCol;
-    const dragGroup=col.startsWith('tg')?'tg':col.startsWith('mr')?'mr':col.startsWith('cw')?'cw':col;
-    Sortable.create(container,{
-      group:dragGroup,
-      animation:120,
-      ghostClass:'sortable-ghost',
-      handle:'.cp-post-drag-handle',
-      onEnd(evt){
-        const fromDs=evt.from.dataset.postsDs;
-        const fromCol=evt.from.dataset.postsCol;
-        const toDs=evt.to.dataset.postsDs;
-        const toCol=evt.to.dataset.postsCol;
-        const movedId=evt.item.dataset.postId;
-        if(fromDs===toDs&&fromCol===toCol){
-          // Same cell: reorder
-          const ids=[...evt.to.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
-          const e2=state.contentPlanner.entries[fromDs];
-          if(!e2?.posts?.[fromCol])return;
-          const byId={};e2.posts[fromCol].forEach(p=>byId[p.id]=p);
-          e2.posts[fromCol]=ids.map(id=>byId[id]).filter(Boolean);
-          save();
-        }else{
-          // Cross-cell: move post to another day
-          const fromEntry=state.contentPlanner.entries[fromDs];
-          if(!fromEntry?.posts?.[fromCol])return;
-          const movedPost=fromEntry.posts[fromCol].find(p=>p.id===movedId);
-          if(!movedPost)return;
-          fromEntry.posts[fromCol]=fromEntry.posts[fromCol].filter(p=>p.id!==movedId);
-          if(!state.contentPlanner.entries[toDs])state.contentPlanner.entries[toDs]={};
-          const toEntry=state.contentPlanner.entries[toDs];
-          if(!toEntry.posts)toEntry.posts={};
-          if(!toEntry.posts[toCol])toEntry.posts[toCol]=[];
-          const toIds=[...evt.to.querySelectorAll('.cp-post-card')].map(el=>el.dataset.postId);
-          const idx=toIds.indexOf(movedId);
-          if(idx>=0)toEntry.posts[toCol].splice(idx,0,movedPost);
-          else toEntry.posts[toCol].push(movedPost);
-          save();
-          setTimeout(()=>renderContentPlanner(),0);
-        }
-      }
-    });
-  });
+  tbody.querySelectorAll('.cp-cell-posts').forEach(_initCpSortable);
 
   // Scroll to today if first open
   if(!_cpScrolledToToday){
@@ -3636,7 +3615,7 @@ function saveCpPost(){
   }
   save();
   bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
-  renderContentPlanner();
+  refreshCpCell(ds,colKey);
 }
 
 function deleteCpPost(ds,colKey,postId){
@@ -3646,7 +3625,7 @@ function deleteCpPost(ds,colKey,postId){
   entry.posts[colKey]=entry.posts[colKey].filter(p=>p.id!==postId);
   save();
   bootstrap.Modal.getInstance(document.getElementById('cpPostModal')).hide();
-  renderContentPlanner();
+  refreshCpCell(ds,colKey);
 }
 
 function addCpPost(ds,colKey){
@@ -4634,7 +4613,7 @@ function initListeners(){
         if(posts[idx+1]?.isCopy) posts.splice(idx+1,1);
       }
       save();
-      renderContentPlanner();
+      refreshCpCell(ds,col);
       return;
     }
 
@@ -4651,7 +4630,7 @@ function initListeners(){
       const dup={id:uid(),time:post.time,title:post.title,content:post.content,imageData:post.imageData,fbLink:post.fbLink,discordLink:post.discordLink,twitterLink:post.twitterLink,planned:false,newContent:post.newContent,promoContent:post.promoContent,eventContent:post.eventContent};
       posts.splice(idx+1,0,dup);
       save();
-      renderContentPlanner();
+      refreshCpCell(ds,col);
       return;
     }
 
