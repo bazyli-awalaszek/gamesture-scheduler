@@ -868,9 +868,7 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
 <!-- CONTENT PLANNER PANEL -->
 <div class="cp-panel" id="cpPanel">
   <div class="cp-toolbar">
-    <button class="btn btn-sm btn-outline-secondary" id="cpPrev">←</button>
-    <span class="cp-month-lbl" id="cpMonthLbl"></span>
-    <button class="btn btn-sm btn-outline-secondary" id="cpNext">→</button>
+    <button class="btn btn-sm btn-outline-secondary" id="cpScrollToday">Dzisiaj</button>
     <div style="margin-left:auto;display:flex;gap:6px;">
       <button class="btn btn-sm btn-outline-secondary" id="cpTgEvents">⚡ Events</button>
       <button class="btn btn-sm btn-outline-secondary" id="cpSeasons">🗓️ Sezony</button>
@@ -2894,7 +2892,6 @@ function deleteVacation(id){
 // ═══════════════════════════════════════
 // CONTENT PLANNER
 // ═══════════════════════════════════════
-let _cpViewMonth=null; // {year, month} - first month shown (0-based month)
 let _cpScrolledToToday=false;
 
 function cpDaysInMonth(year,month){
@@ -2934,21 +2931,33 @@ function cpSeasonDayHtml(seasonInfo,color){
   return `<div class="cp-day-chip cp-tooltip" style="background:${color}22;color:${color};border:1px solid ${color}44;" title="${esc(title)}">${dayNum}</div>`;
 }
 
-function renderContentPlanner(){
-  if(!_cpViewMonth){
-    const now=new Date();
-    _cpViewMonth={year:now.getFullYear(),month:now.getMonth()};
+function _cpGetMonths(){
+  const now=new Date();
+  let startY=now.getFullYear(), startM=now.getMonth()-3;
+  let endY=now.getFullYear(), endM=now.getMonth()+9;
+  while(startM<0){startM+=12;startY--;}
+  while(endM>11){endM-=12;endY++;}
+  for(const s of (state.contentPlanner.seasons||[])){
+    const[sy,sm]=s.startDate.split('-').map(Number);
+    const smIdx=sm-1;
+    let eDate;
+    if(s.game==='Cooking Wars'){eDate=new Date(Date.UTC(sy,sm,0));}
+    else{const days=s.days||30;eDate=new Date(Date.UTC(sy,sm-1,1+days-1));}
+    const eY=eDate.getUTCFullYear(),eM=eDate.getUTCMonth();
+    if(sy<startY||(sy===startY&&smIdx-1<startM)){startY=sy;startM=smIdx-1;if(startM<0){startM+=12;startY--;}}
+    if(eY>endY||(eY===endY&&eM+1>endM)){endY=eY;endM=eM+1;if(endM>11){endM-=12;endY++;}}
   }
-  const {year:y1,month:m1}=_cpViewMonth;
-  // Show 2 months
   const months=[];
-  months.push({year:y1,month:m1});
-  const m2=m1+1>11?0:m1+1;
-  const y2=m1+1>11?y1+1:y1;
-  months.push({year:y2,month:m2});
+  let cy=startY,cm=startM;
+  while(cy<endY||(cy===endY&&cm<=endM)){
+    months.push({year:cy,month:cm});
+    cm++;if(cm>11){cm=0;cy++;}
+  }
+  return months;
+}
 
-  // Update label
-  document.getElementById('cpMonthLbl').textContent=`${PL_MON_FULL[m1]} ${y1} – ${PL_MON_FULL[m2]} ${y2}`;
+function renderContentPlanner(){
+  const months=_cpGetMonths();
 
   // Build header
   const thead=document.getElementById('cpThead');
@@ -3283,10 +3292,12 @@ function addSeason(){
   _seaFormReset();
   renderSeasonList();
   if(document.getElementById('cpPanel').classList.contains('active')){
-    const[sy,sm]=startDate.split('-').map(Number);
-    _cpViewMonth={year:sy,month:sm-1};
-    _cpScrolledToToday=false;
     renderContentPlanner();
+    setTimeout(()=>{
+      const tbody=document.getElementById('cpTbody');
+      const row=tbody.querySelector(`tr[data-ds="${startDate}"]`);
+      if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+    },50);
   }
 }
 
@@ -3345,10 +3356,12 @@ function copyCpSeasonPosts(){
     }
   }
   save();
-  const [dsy,dsm]=dst.startDate.split('-').map(Number);
-  _cpViewMonth={year:dsy,month:dsm-1};
-  _cpScrolledToToday=false;
   renderContentPlanner();
+  setTimeout(()=>{
+    const tbody=document.getElementById('cpTbody');
+    const row=tbody.querySelector(`tr[data-ds="${dst.startDate}"]`);
+    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+  },50);
   alert(`Skopiowano ${copied} postów z S${src.number} do S${dst.number}.`);
 }
 
@@ -4344,17 +4357,10 @@ function initListeners(){
   document.getElementById('tabContentPlanner').addEventListener('click',()=>switchView('cp'));
 
   // Content Planner nav
-  document.getElementById('cpPrev').addEventListener('click',()=>{
-    if(!_cpViewMonth){const n=new Date();_cpViewMonth={year:n.getFullYear(),month:n.getMonth()};}
-    let{year,month}=_cpViewMonth;
-    month--;if(month<0){month=11;year--;}
-    _cpViewMonth={year,month};_cpScrolledToToday=false;renderContentPlanner();
-  });
-  document.getElementById('cpNext').addEventListener('click',()=>{
-    if(!_cpViewMonth){const n=new Date();_cpViewMonth={year:n.getFullYear(),month:n.getMonth()};}
-    let{year,month}=_cpViewMonth;
-    month++;if(month>11){month=0;year++;}
-    _cpViewMonth={year,month};_cpScrolledToToday=false;renderContentPlanner();
+  document.getElementById('cpScrollToday').addEventListener('click',()=>{
+    const todayDs=todayStr();
+    const row=document.getElementById('cpTbody').querySelector(`tr[data-ds="${todayDs}"]`);
+    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
   });
   document.getElementById('cpSeasons').addEventListener('click',openSeasonModal);
   document.getElementById('cpTgEvents').addEventListener('click',e=>{openCpEventsPopup(e.currentTarget);});
