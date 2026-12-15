@@ -3371,16 +3371,22 @@ function copyCpSeasonPosts(game,colKey){
     const sEnd=new Date(Date.UTC(sy,sm-1,sd+total-1));
     if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
   }
-  if(srcIdx===-1) srcIdx=seasons.length-2;
+  // Fallback: find most recent season that started before today and has a next season
+  if(srcIdx===-1){
+    for(let i=seasons.length-2;i>=0;i--){
+      if(seasons[i].startDate<=today){srcIdx=i;break;}
+    }
+  }
+  if(srcIdx===-1) srcIdx=0;
   if(srcIdx>=seasons.length-1){
     const list=seasons.map(s=>`S${s.number}: ${s.startDate} (${s.days||30} dni)`).join('\n');
-    alert(`Brak następnego sezonu ${abbr} po S${seasons[srcIdx].number}.\n\nZnalezione sezony:\n${list}`);
+    alert(`Brak następnego sezonu ${abbr} po S${seasons[srcIdx].number}. Dodaj kolejny sezon ${abbr} w 🗓️ Sezony.\n\nZnalezione sezony:\n${list}`);
     return;
   }
   const src=seasons[srcIdx];
   const dst=seasons[srcIdx+1];
   const srcDays=src.days||30;
-  if(!confirm(`Skopiować posty ${abbr} Recurring z S${src.number} do S${dst.number}?\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`)) return;
+  if(!confirm(`Skopiować posty ${abbr} Recurring\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni)\n  do S${dst.number} (od ${dst.startDate})?\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`)) return;
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
   let copied=0;
   for(let d=0;d<srcDays;d++){
