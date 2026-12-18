@@ -1455,6 +1455,7 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
           <label class="form-label small fw-semibold mb-1">Treść</label>
           <div id="cpPostEmojiBar" style="display:none;flex-wrap:wrap;gap:3px;margin-bottom:5px;"></div>
           <textarea class="form-control form-control-sm" id="cpPostContent" rows="4" placeholder="Treść posta..."></textarea>
+          <div id="cpPostCharCount" style="font-size:11px;text-align:right;margin-top:2px;color:var(--muted);"></div>
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold mb-1">Link Facebook</label>
@@ -4696,7 +4697,25 @@ function initListeners(){
     ta.value=ta.value.substring(0,start)+em+ta.value.substring(end);
     ta.selectionStart=ta.selectionEnd=start+em.length;
     ta.focus();
+    _updateCpCharCount();
   });
+
+  function _updateCpCharCount(){
+    const val=document.getElementById('cpPostContent').value;
+    const len=[...val].length; // counts emojis as 1
+    const el=document.getElementById('cpPostCharCount');
+    if(len===0){el.textContent='';return;}
+    const over=len-280;
+    if(over>0){
+      el.textContent=`${len} znaków (+${over} powyżej limitu 280)`;
+      el.style.color='#e06666';el.style.fontWeight='700';
+    } else {
+      el.textContent=`${len} / 280`;
+      el.style.color=len>250?'#e0af68':'var(--muted)';el.style.fontWeight='400';
+    }
+  }
+  document.getElementById('cpPostContent').addEventListener('input',_updateCpCharCount);
+  document.getElementById('cpPostModal').addEventListener('shown.bs.modal',_updateCpCharCount);
 
   // Recurring
   document.getElementById('btnSearch').addEventListener('click',openSearchModal);
