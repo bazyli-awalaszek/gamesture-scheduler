@@ -1283,7 +1283,23 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <div id="seasonList" style="margin-bottom:16px;max-height:300px;overflow-y:auto;"></div>
+        <div id="seasonList" style="margin-bottom:12px;max-height:300px;overflow-y:auto;"></div>
+        <hr style="border-color:var(--border2);margin:12px 0;">
+        <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);">AKTYWNY SEZON (nieprzyciemniony w tabeli)</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;width:110px;color:var(--dark2);flex-shrink:0;">The Gang</span>
+            <select class="form-select form-select-sm" id="activeSeasonTG" style="flex:1;" onchange="saveActiveSeason('The Gang',this.value)"></select>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;width:110px;color:var(--dark2);flex-shrink:0;">Mafia Rivals</span>
+            <select class="form-select form-select-sm" id="activeSeasonMR" style="flex:1;" onchange="saveActiveSeason('Mafia Rivals',this.value)"></select>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;width:110px;color:var(--dark2);flex-shrink:0;">Cooking Wars</span>
+            <select class="form-select form-select-sm" id="activeSeasonCW" style="flex:1;" onchange="saveActiveSeason('Cooking Wars',this.value)"></select>
+          </div>
+        </div>
         <hr style="border-color:var(--border2);margin:12px 0;">
         <div class="fw-bold mb-2" style="font-size:12px;color:var(--muted);">EMOTKI GLOBALNE (DOSTĘPNE WE WSZYSTKICH SEZONACH)</div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
@@ -1675,6 +1691,7 @@ function migrateData(s){
   if(!s.contentPlanner.tgEvents) s.contentPlanner.tgEvents=[];
   if(!s.contentPlanner.gameEmojis) s.contentPlanner.gameEmojis={};
   if(!s.contentPlanner.hiddenRanges) s.contentPlanner.hiddenRanges=[];
+  if(!s.contentPlanner.activeSeasons) s.contentPlanner.activeSeasons={};
   if(!s.contentPlanner.tgEventTypes) s.contentPlanner.tgEventTypes=[
     {id:'BRQ',label:'BRQ',color:'#3d59a1'},
     {id:'RST',label:'RST',color:'#f7768e'},
@@ -3122,11 +3139,17 @@ function renderContentPlanner(){
       const tgSeason=getSeasonForDate('The Gang',ds);
       const mrSeason=getSeasonForDate('Mafia Rivals',ds);
       const cwSeason=getSeasonForDate('Cooking Wars',ds);
+      const activeSeasons=state.contentPlanner.activeSeasons||{};
       const seaEndDs=si=>si?_cpDayOffset(si.season.startDate,(si.season.days||30)-1):null;
-      const seaDim=si=>si&&(seaEndDs(si)<todayDs||si.season.startDate>todayDs);
-      const tgPast=seaDim(tgSeason);
-      const mrPast=seaDim(mrSeason);
-      const cwPast=seaDim(cwSeason);
+      const seaDim=(si,game)=>{
+        if(!si) return false;
+        const aid=activeSeasons[game];
+        if(aid) return si.season.id!==aid;
+        return seaEndDs(si)<todayDs||si.season.startDate>todayDs;
+      };
+      const tgPast=seaDim(tgSeason,'The Gang');
+      const mrPast=seaDim(mrSeason,'Mafia Rivals');
+      const cwPast=seaDim(cwSeason,'Cooking Wars');
 
       // TG Events chips
       const tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>{
@@ -3193,8 +3216,30 @@ function switchView(view){
   }
 }
 
+function _populateActiveSeasonSelect(elId,game){
+  const sel=document.getElementById(elId);
+  const seasons=(state.contentPlanner.seasons||[]).filter(s=>s.game===game).sort((a,b)=>a.startDate.localeCompare(b.startDate));
+  const active=(state.contentPlanner.activeSeasons||{})[game]||'';
+  sel.innerHTML=`<option value="">Auto (wykryj z daty)</option>`+seasons.map(s=>{
+    const[sy,sm,sd]=s.startDate.split('-').map(Number);
+    const label=s.game==='Cooking Wars'?`${PL_MON_FULL[sm-1]} ${sy}`:`S${s.number}${s.title?' — '+s.title:''}`;
+    return`<option value="${esc(s.id)}"${s.id===active?' selected':''}>${label}</option>`;
+  }).join('');
+}
+
+function saveActiveSeason(game,id){
+  if(!state.contentPlanner.activeSeasons) state.contentPlanner.activeSeasons={};
+  if(id) state.contentPlanner.activeSeasons[game]=id;
+  else delete state.contentPlanner.activeSeasons[game];
+  save();
+  if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
+}
+
 function openSeasonModal(){
   renderSeasonList();
+  _populateActiveSeasonSelect('activeSeasonTG','The Gang');
+  _populateActiveSeasonSelect('activeSeasonMR','Mafia Rivals');
+  _populateActiveSeasonSelect('activeSeasonCW','Cooking Wars');
   const ge=state.contentPlanner.gameEmojis||{};
   document.getElementById('gameEmojisTG').value=(ge['The Gang']||[]).join('');
   document.getElementById('gameEmojisMR').value=(ge['Mafia Rivals']||[]).join('');
