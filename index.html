@@ -879,6 +879,7 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
       <button class="btn btn-sm btn-outline-secondary" id="cpSeasons">🗓️ Sezony</button>
       <button class="btn btn-sm btn-outline-warning" id="cpCopySeason" title="Kopiuj posty TG Recurring do następnego sezonu">📋 Kopiuj TG →</button>
       <button class="btn btn-sm btn-outline-warning" id="cpCopySeasonMR" title="Kopiuj posty MR Recurring do następnego sezonu">📋 Kopiuj MR →</button>
+      <button class="btn btn-sm btn-outline-warning" id="cpCopyIngEvents" title="Kopiuj eventy InG do następnego sezonu TG">📋 Kopiuj InG →</button>
     </div>
   </div>
   <div class="cp-table-wrap" id="cpTableWrap">
@@ -3463,6 +3464,69 @@ function copyCpSeasonPosts(game,colKey){
   alert(`Skopiowano ${copied} postów z S${src.number} do S${dst.number}.`);
 }
 
+function copyCpIngEvents(){
+  const seasons=(state.contentPlanner.seasons||[])
+    .filter(s=>s.game==='The Gang')
+    .sort((a,b)=>a.startDate.localeCompare(b.startDate));
+  if(seasons.length<2){alert('Potrzebujesz co najmniej 2 sezony TG, żeby skopiować eventy InG.');return;}
+  const today=todayStr();
+  const [ty,tm,td]=today.split('-').map(Number);
+  const todayDate=new Date(Date.UTC(ty,tm-1,td));
+  let srcIdx=-1;
+  for(let i=0;i<seasons.length;i++){
+    const s=seasons[i];
+    const [sy,sm,sd]=s.startDate.split('-').map(Number);
+    const total=s.days||30;
+    const sStart=new Date(Date.UTC(sy,sm-1,sd));
+    const sEnd=new Date(Date.UTC(sy,sm-1,sd+total-1));
+    if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
+  }
+  if(srcIdx===-1){
+    for(let i=seasons.length-2;i>=0;i--){
+      if(seasons[i].startDate<=today){srcIdx=i;break;}
+    }
+  }
+  if(srcIdx===-1) srcIdx=0;
+  if(srcIdx>=seasons.length-1){
+    alert(`Brak następnego sezonu TG po S${seasons[srcIdx].number}. Dodaj kolejny sezon TG w 🗓️ Sezony.`);
+    return;
+  }
+  const src=seasons[srcIdx];
+  const dst=seasons[srcIdx+1];
+  const srcDays=src.days||30;
+  const srcEndDate=_cpDayOffset(src.startDate,srcDays-1);
+  const srcEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>ev.startDate>=src.startDate&&ev.startDate<=srcEndDate);
+  if(!confirm(`Skopiować eventy InG\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni): ${srcEvents.length} eventów\n  do S${dst.number} (od ${dst.startDate})?\n\nIstniejące eventy InG w S${dst.number} zostaną usunięte.`)) return;
+  const dstDays=dst.days||30;
+  const dstEndDate=_cpDayOffset(dst.startDate,dstDays-1);
+  const baseDate=seasons[0].startDate;
+  const dateDiff=(d1,d2)=>{
+    const [y1,m1,dd1]=d1.split('-').map(Number);
+    const [y2,m2,dd2]=d2.split('-').map(Number);
+    return Math.round((new Date(Date.UTC(y2,m2-1,dd2))-new Date(Date.UTC(y1,m1-1,dd1)))/86400000);
+  };
+  state.contentPlanner.tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>!(ev.startDate>=dst.startDate&&ev.startDate<=dstEndDate));
+  for(const ev of srcEvents){
+    const relStart=dateDiff(src.startDate,ev.startDate);
+    const duration=dateDiff(ev.startDate,ev.endDate);
+    const newStartDate=_cpDayOffset(dst.startDate,relStart);
+    const newEndDate=_cpDayOffset(dst.startDate,relStart+duration);
+    state.contentPlanner.tgEvents.push({
+      id:uid(),type:ev.type,
+      startDay:dateDiff(baseDate,newStartDate)+1,
+      endDay:dateDiff(baseDate,newEndDate)+1,
+      startDate:newStartDate,endDate:newEndDate
+    });
+  }
+  save();
+  renderContentPlanner();
+  setTimeout(()=>{
+    const row=document.getElementById('cpTbody').querySelector(`tr[data-ds="${dst.startDate}"]`);
+    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+  },50);
+  alert(`Skopiowano ${srcEvents.length} eventów InG z S${src.number} do S${dst.number}.`);
+}
+
 // ═══════════════════════════════════════
 // TG EVENTS POPUP
 // ═══════════════════════════════════════
@@ -4732,6 +4796,7 @@ function initListeners(){
   });
   document.getElementById('cpCopySeason').addEventListener('click',()=>copyCpSeasonPosts('The Gang','tgRecurring'));
   document.getElementById('cpCopySeasonMR').addEventListener('click',()=>copyCpSeasonPosts('Mafia Rivals','mrRecurring'));
+  document.getElementById('cpCopyIngEvents').addEventListener('click',copyCpIngEvents);
   // Emoji bar click in post modal
   document.getElementById('cpPostEmojiBar').addEventListener('click',e=>{
     const btn=e.target.closest('[data-emoji]');
