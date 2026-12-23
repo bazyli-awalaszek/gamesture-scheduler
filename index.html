@@ -463,6 +463,8 @@ body{
 .cp-date-cell{cursor:pointer;}
 .cp-hidden-range-row>td{background:#0e0e18!important;text-align:center;padding:4px 8px;cursor:pointer;color:var(--muted);font-size:11px;font-style:italic;border-top:1px dashed rgba(255,255,255,.1)!important;border-bottom:1px dashed rgba(255,255,255,.1)!important;}
 .cp-hidden-range-row:hover>td{background:#14141f!important;color:var(--dark2)!important;}
+.cp-vac-dots{display:flex;justify-content:center;gap:2px;margin-top:3px;flex-wrap:wrap;}
+.cp-vac-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
 /* Vertical game section separators */
 .cp-sec-first{border-left:2px solid rgba(255,255,255,.18)!important;}
 /* Equal row heights – all cells top-aligned, no forced height differences */
@@ -3095,6 +3097,21 @@ function renderContentPlanner(){
   }
   const emittedRangeIds=new Set();
 
+  // Precompute vacation day map: ds -> [{person, color}]
+  const cpVacByDs={};
+  (state.vacations||[]).forEach(v=>{
+    if(!v.start||!v.end) return;
+    const pc=PERSON_COLORS[v.person]||'#9ece6a';
+    let cur=new Date(v.start+'T00:00:00');
+    const endD=new Date(v.end+'T00:00:00');
+    while(cur<=endD){
+      const vds=`${cur.getFullYear()}-${p2(cur.getMonth()+1)}-${p2(cur.getDate())}`;
+      if(!cpVacByDs[vds]) cpVacByDs[vds]=[];
+      cpVacByDs[vds].push({person:v.person,color:pc});
+      cur.setDate(cur.getDate()+1);
+    }
+  });
+
   for(const {year,month} of months){
     const days=cpDaysInMonth(year,month);
     // Month separator row
@@ -3135,6 +3152,7 @@ function renderContentPlanner(){
       if(isWeekend||isHoliday) dateCellClass+=' cp-weekend';
 
       const holidayHtml=isHoliday?`<div class="cp-date-holiday">${esc(holiday.name)}</div>`:'';
+      const vacDotsHtml=(cpVacByDs[ds]||[]).length?`<div class="cp-vac-dots">${(cpVacByDs[ds]).map(v=>`<span class="cp-vac-dot" title="${esc(v.person)}" style="background:${v.color}"></span>`).join('')}</div>`:'';
 
       // Season chips
       const tgSeason=getSeasonForDate('The Gang',ds);
@@ -3170,6 +3188,7 @@ function renderContentPlanner(){
           <div class="cp-date-dow">${dowLabel}</div>
           <div class="${dateNumClass}">${p2(d)}.${p2(month+1)}</div>
           ${holidayHtml}
+          ${vacDotsHtml}
         </td>
         <td class="cp-section-tg cp-sec-first${tgPast?' cp-season-past':''}" style="width:36px;text-align:center;">${cpSeasonDayHtml(tgSeason,'#9db8f0')}</td>
         <td class="cp-section-tg${tgPast?' cp-season-past':''}" style="width:36px;min-width:36px;line-height:1.6;">${tgEvChips}</td>
