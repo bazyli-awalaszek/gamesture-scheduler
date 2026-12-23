@@ -1585,6 +1585,7 @@ async function saveToFile(){
 }
 
 function save(){
+  state._savedAt=Date.now();
   localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
   if(fileHandle) saveToFile();
 }
@@ -5316,7 +5317,18 @@ async function init(){
   if(savedHandle){
     const perm=await savedHandle.queryPermission({mode:'readwrite'});
     if(perm==='granted'){
-      try{state=await loadFromFile(savedHandle);fileHandle=savedHandle;}
+      try{
+        const fileState=await loadFromFile(savedHandle);
+        fileHandle=savedHandle;
+        const lsState=loadAndMigrate();
+        // Use whichever source was saved more recently
+        if((lsState._savedAt||0)>(fileState._savedAt||0)){
+          state=lsState;
+          saveToFile(); // sync newer localStorage state to file
+        } else {
+          state=fileState;
+        }
+      }
       catch(err){console.warn('Could not load from file, falling back to localStorage',err);state=loadAndMigrate();}
     } else {
       fileHandle=savedHandle; // remember handle for later reconnect
