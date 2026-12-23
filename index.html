@@ -5321,8 +5321,10 @@ async function init(){
         const fileState=await loadFromFile(savedHandle);
         fileHandle=savedHandle;
         const lsState=loadAndMigrate();
-        // Use whichever source was saved more recently
-        if((lsState._savedAt||0)>(fileState._savedAt||0)){
+        // Use whichever source was saved more recently.
+        // >= means localStorage wins on ties (both _savedAt=0 / pre-fix data)
+        // since localStorage is written synchronously and file async.
+        if((lsState._savedAt||0)>=(fileState._savedAt||0)){
           state=lsState;
           saveToFile(); // sync newer localStorage state to file
         } else {
