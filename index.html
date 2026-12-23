@@ -3437,20 +3437,24 @@ function copyCpSeasonPosts(game,colKey){
     const sEnd=new Date(Date.UTC(sy,sm-1,sd+total-1));
     if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
   }
-  // Fallback: find most recent season that started before today and has a next season
+  // Fallback: most recent season that started before today
   if(srcIdx===-1){
-    for(let i=seasons.length-2;i>=0;i--){
+    for(let i=seasons.length-1;i>=0;i--){
       if(seasons[i].startDate<=today){srcIdx=i;break;}
     }
   }
   if(srcIdx===-1) srcIdx=0;
-  if(srcIdx>=seasons.length-1){
-    const list=seasons.map(s=>`S${s.number}: ${s.startDate} (${s.days||30} dni)`).join('\n');
-    alert(`Brak następnego sezonu ${abbr} po S${seasons[srcIdx].number}. Dodaj kolejny sezon ${abbr} w 🗓️ Sezony.\n\nZnalezione sezony:\n${list}`);
-    return;
-  }
-  const src=seasons[srcIdx];
-  const dst=seasons[srcIdx+1];
+  // If we landed on the last season (no next), step back one
+  if(srcIdx>=seasons.length-1) srcIdx=seasons.length-2;
+  // Build picker prompt
+  const opts=seasons.slice(0,-1).map((s,i)=>`${i+1}. S${s.number} → S${seasons[i+1].number} (${s.startDate})`).join('\n');
+  const defaultChoice=srcIdx+1;
+  const raw=prompt(`${abbr} Recurring — wybierz parę sezonów (wpisz numer):\n\n${opts}`,String(defaultChoice));
+  if(raw===null) return;
+  const choiceIdx=parseInt(raw,10)-1;
+  if(isNaN(choiceIdx)||choiceIdx<0||choiceIdx>=seasons.length-1){alert('Nieprawidłowy wybór.');return;}
+  const src=seasons[choiceIdx];
+  const dst=seasons[choiceIdx+1];
   const srcDays=src.days||30;
   if(!confirm(`Skopiować posty ${abbr} Recurring\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni)\n  do S${dst.number} (od ${dst.startDate})?\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`)) return;
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
