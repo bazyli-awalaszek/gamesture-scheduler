@@ -927,6 +927,23 @@ table.rtable td.rt-score{font-family:'Oswald',sans-serif;font-weight:600;font-si
   </div>
 </div>
 
+<!-- MODAL: Generic Confirm -->
+<div class="modal fade" id="cpConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header py-2">
+        <h6 class="modal-title" id="cpConfirmTitle" style="font-size:13px;"></h6>
+        <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="font-size:12px;white-space:pre-wrap;" id="cpConfirmBody"></div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+        <button type="button" class="btn btn-sm btn-warning" id="cpConfirmOk">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: Add Task -->
 <div class="modal fade" id="addTaskModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog">
@@ -3420,12 +3437,24 @@ function deleteSeason(id){
   if(document.getElementById('cpPanel').classList.contains('active')) renderContentPlanner();
 }
 
+function cpConfirm(title,body,onOk){
+  document.getElementById('cpConfirmTitle').textContent=title;
+  document.getElementById('cpConfirmBody').textContent=body;
+  const modal=bootstrap.Modal.getOrCreateInstance(document.getElementById('cpConfirmModal'));
+  const btn=document.getElementById('cpConfirmOk');
+  const handler=()=>{modal.hide();btn.removeEventListener('click',handler);onOk();};
+  btn.removeEventListener('click',btn._cpHandler||null);
+  btn._cpHandler=handler;
+  btn.addEventListener('click',handler);
+  modal.show();
+}
+
 function copyCpSeasonPosts(game,colKey){
   const abbr=game==='The Gang'?'TG':'MR';
   const seasons=(state.contentPlanner.seasons||[])
     .filter(s=>s.game===game)
     .sort((a,b)=>a.startDate.localeCompare(b.startDate));
-  if(seasons.length<2){alert(`Potrzebujesz co najmniej 2 sezony ${abbr}, żeby skopiować posty.`);return;}
+  if(seasons.length<2){cpConfirm(`Brak sezonów ${abbr}`,`Potrzebujesz co najmniej 2 sezony ${abbr}, żeby skopiować posty.`,()=>{});return;}
   const today=todayStr();
   const [ty,tm,td]=today.split('-').map(Number);
   const todayDate=new Date(Date.UTC(ty,tm-1,td));
@@ -3438,55 +3467,58 @@ function copyCpSeasonPosts(game,colKey){
     const sEnd=new Date(Date.UTC(sy,sm-1,sd+total-1));
     if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
   }
-  // Fallback: most recent season that started before today
   if(srcIdx===-1){
     for(let i=seasons.length-1;i>=0;i--){
       if(seasons[i].startDate<=today){srcIdx=i;break;}
     }
   }
   if(srcIdx===-1) srcIdx=0;
-  // If we landed on the last season (no next), step back one
   if(srcIdx>=seasons.length-1) srcIdx=seasons.length-2;
   const src=seasons[srcIdx];
   const dst=seasons[srcIdx+1];
   const srcDays=src.days||30;
-  const allPairs=seasons.slice(0,-1).map((s,i)=>`  ${i===srcIdx?'▶':' '} S${s.number} → S${seasons[i+1].number} (${s.startDate})`).join('\n');
-  if(!confirm(`Skopiować posty ${abbr} Recurring\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni)\n  do S${dst.number} (od ${dst.startDate})?\n\nWszystkie pary sezonów ${abbr}:\n${allPairs}\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`)) return;
-  if(!state.contentPlanner.entries) state.contentPlanner.entries={};
-  let copied=0;
-  for(let d=0;d<srcDays;d++){
-    const srcDs=_cpDayOffset(src.startDate,d);
-    const dstDs=_cpDayOffset(dst.startDate,d);
-    const srcPosts=((state.contentPlanner.entries[srcDs]?.posts)||{})[colKey]||[];
-    const originals=srcPosts.filter(p=>!p.isCopy);
-    if(!state.contentPlanner.entries[dstDs]) state.contentPlanner.entries[dstDs]={};
-    if(!state.contentPlanner.entries[dstDs].posts) state.contentPlanner.entries[dstDs].posts={};
-    state.contentPlanner.entries[dstDs].posts[colKey]=[];
-    if(!originals.length) continue;
-    for(const p of originals){
-      state.contentPlanner.entries[dstDs].posts[colKey].push({
-        id:uid(),time:p.time,title:p.title,content:p.content,
-        imageData:p.imageData,fbLink:p.fbLink,discordLink:p.discordLink,
-        twitterLink:p.twitterLink,planned:false
-      });
-      copied++;
+  const allPairs=seasons.slice(0,-1).map((s,i)=>`${i===srcIdx?'▶':' '} S${s.number} → S${seasons[i+1].number} (${s.startDate})`).join('\n');
+  cpConfirm(
+    `Kopiuj ${abbr} Recurring`,
+    `Z: S${src.number} (od ${src.startDate}, ${srcDays} dni)\nDo: S${dst.number} (od ${dst.startDate})\n\nWszystkie pary:\n${allPairs}\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`,
+    ()=>{
+      if(!state.contentPlanner.entries) state.contentPlanner.entries={};
+      let copied=0;
+      for(let d=0;d<srcDays;d++){
+        const srcDs=_cpDayOffset(src.startDate,d);
+        const dstDs=_cpDayOffset(dst.startDate,d);
+        const srcPosts=((state.contentPlanner.entries[srcDs]?.posts)||{})[colKey]||[];
+        const originals=srcPosts.filter(p=>!p.isCopy);
+        if(!state.contentPlanner.entries[dstDs]) state.contentPlanner.entries[dstDs]={};
+        if(!state.contentPlanner.entries[dstDs].posts) state.contentPlanner.entries[dstDs].posts={};
+        state.contentPlanner.entries[dstDs].posts[colKey]=[];
+        if(!originals.length) continue;
+        for(const p of originals){
+          state.contentPlanner.entries[dstDs].posts[colKey].push({
+            id:uid(),time:p.time,title:p.title,content:p.content,
+            imageData:p.imageData,fbLink:p.fbLink,discordLink:p.discordLink,
+            twitterLink:p.twitterLink,planned:false
+          });
+          copied++;
+        }
+      }
+      save();
+      renderContentPlanner();
+      setTimeout(()=>{
+        const tbody=document.getElementById('cpTbody');
+        const row=tbody.querySelector(`tr[data-ds="${dst.startDate}"]`);
+        if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+      },50);
+      cpConfirm('Gotowe',`Skopiowano ${copied} postów z S${src.number} do S${dst.number}.`,()=>{});
     }
-  }
-  save();
-  renderContentPlanner();
-  setTimeout(()=>{
-    const tbody=document.getElementById('cpTbody');
-    const row=tbody.querySelector(`tr[data-ds="${dst.startDate}"]`);
-    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
-  },50);
-  alert(`Skopiowano ${copied} postów z S${src.number} do S${dst.number}.`);
+  );
 }
 
 function copyCpIngEvents(){
   const seasons=(state.contentPlanner.seasons||[])
     .filter(s=>s.game==='The Gang')
     .sort((a,b)=>a.startDate.localeCompare(b.startDate));
-  if(seasons.length<2){alert('Potrzebujesz co najmniej 2 sezony TG, żeby skopiować eventy InG.');return;}
+  if(seasons.length<2){cpConfirm('Brak sezonów TG','Potrzebujesz co najmniej 2 sezony TG, żeby skopiować eventy InG.',()=>{});return;}
   const today=todayStr();
   const [ty,tm,td]=today.split('-').map(Number);
   const todayDate=new Date(Date.UTC(ty,tm-1,td));
@@ -3500,49 +3532,51 @@ function copyCpIngEvents(){
     if(todayDate>=sStart&&todayDate<=sEnd){srcIdx=i;break;}
   }
   if(srcIdx===-1){
-    for(let i=seasons.length-2;i>=0;i--){
+    for(let i=seasons.length-1;i>=0;i--){
       if(seasons[i].startDate<=today){srcIdx=i;break;}
     }
   }
   if(srcIdx===-1) srcIdx=0;
-  if(srcIdx>=seasons.length-1){
-    alert(`Brak następnego sezonu TG po S${seasons[srcIdx].number}. Dodaj kolejny sezon TG w 🗓️ Sezony.`);
-    return;
-  }
+  if(srcIdx>=seasons.length-1) srcIdx=seasons.length-2;
   const src=seasons[srcIdx];
   const dst=seasons[srcIdx+1];
   const srcDays=src.days||30;
   const srcEndDate=_cpDayOffset(src.startDate,srcDays-1);
   const srcEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>ev.startDate>=src.startDate&&ev.startDate<=srcEndDate);
-  if(!confirm(`Skopiować eventy InG\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni): ${srcEvents.length} eventów\n  do S${dst.number} (od ${dst.startDate})?\n\nIstniejące eventy InG w S${dst.number} zostaną usunięte.`)) return;
-  const dstDays=dst.days||30;
-  const dstEndDate=_cpDayOffset(dst.startDate,dstDays-1);
-  const baseDate=seasons[0].startDate;
-  const dateDiff=(d1,d2)=>{
-    const [y1,m1,dd1]=d1.split('-').map(Number);
-    const [y2,m2,dd2]=d2.split('-').map(Number);
-    return Math.round((new Date(Date.UTC(y2,m2-1,dd2))-new Date(Date.UTC(y1,m1-1,dd1)))/86400000);
-  };
-  state.contentPlanner.tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>!(ev.startDate>=dst.startDate&&ev.startDate<=dstEndDate));
-  for(const ev of srcEvents){
-    const relStart=dateDiff(src.startDate,ev.startDate);
-    const duration=dateDiff(ev.startDate,ev.endDate);
-    const newStartDate=_cpDayOffset(dst.startDate,relStart);
-    const newEndDate=_cpDayOffset(dst.startDate,relStart+duration);
-    state.contentPlanner.tgEvents.push({
-      id:uid(),type:ev.type,
-      startDay:dateDiff(baseDate,newStartDate)+1,
-      endDay:dateDiff(baseDate,newEndDate)+1,
-      startDate:newStartDate,endDate:newEndDate
-    });
-  }
-  save();
-  renderContentPlanner();
-  setTimeout(()=>{
-    const row=document.getElementById('cpTbody').querySelector(`tr[data-ds="${dst.startDate}"]`);
-    if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
-  },50);
-  alert(`Skopiowano ${srcEvents.length} eventów InG z S${src.number} do S${dst.number}.`);
+  cpConfirm(
+    'Kopiuj InG →',
+    `Z: S${src.number} (od ${src.startDate}, ${srcDays} dni): ${srcEvents.length} eventów\nDo: S${dst.number} (od ${dst.startDate})\n\nIstniejące eventy InG w S${dst.number} zostaną usunięte.`,
+    ()=>{
+      const dstDays=dst.days||30;
+      const dstEndDate=_cpDayOffset(dst.startDate,dstDays-1);
+      const baseDate=seasons[0].startDate;
+      const dateDiff=(d1,d2)=>{
+        const [y1,m1,dd1]=d1.split('-').map(Number);
+        const [y2,m2,dd2]=d2.split('-').map(Number);
+        return Math.round((new Date(Date.UTC(y2,m2-1,dd2))-new Date(Date.UTC(y1,m1-1,dd1)))/86400000);
+      };
+      state.contentPlanner.tgEvents=(state.contentPlanner.tgEvents||[]).filter(ev=>!(ev.startDate>=dst.startDate&&ev.startDate<=dstEndDate));
+      for(const ev of srcEvents){
+        const relStart=dateDiff(src.startDate,ev.startDate);
+        const duration=dateDiff(ev.startDate,ev.endDate);
+        const newStartDate=_cpDayOffset(dst.startDate,relStart);
+        const newEndDate=_cpDayOffset(dst.startDate,relStart+duration);
+        state.contentPlanner.tgEvents.push({
+          id:uid(),type:ev.type,
+          startDay:dateDiff(baseDate,newStartDate)+1,
+          endDay:dateDiff(baseDate,newEndDate)+1,
+          startDate:newStartDate,endDate:newEndDate
+        });
+      }
+      save();
+      renderContentPlanner();
+      setTimeout(()=>{
+        const row=document.getElementById('cpTbody').querySelector(`tr[data-ds="${dst.startDate}"]`);
+        if(row) row.scrollIntoView({block:'center',behavior:'smooth'});
+      },50);
+      cpConfirm('Gotowe',`Skopiowano ${srcEvents.length} eventów InG z S${src.number} do S${dst.number}.`,()=>{});
+    }
+  );
 }
 
 // ═══════════════════════════════════════
