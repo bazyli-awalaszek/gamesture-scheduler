@@ -3447,17 +3447,11 @@ function copyCpSeasonPosts(game,colKey){
   if(srcIdx===-1) srcIdx=0;
   // If we landed on the last season (no next), step back one
   if(srcIdx>=seasons.length-1) srcIdx=seasons.length-2;
-  // Build picker prompt
-  const opts=seasons.slice(0,-1).map((s,i)=>`${i+1}. S${s.number} → S${seasons[i+1].number} (${s.startDate})`).join('\n');
-  const defaultChoice=srcIdx+1;
-  const raw=prompt(`${abbr} Recurring — wybierz parę sezonów (wpisz numer):\n\n${opts}`,String(defaultChoice));
-  if(raw===null) return;
-  const choiceIdx=parseInt(raw,10)-1;
-  if(isNaN(choiceIdx)||choiceIdx<0||choiceIdx>=seasons.length-1){alert('Nieprawidłowy wybór.');return;}
-  const src=seasons[choiceIdx];
-  const dst=seasons[choiceIdx+1];
+  const src=seasons[srcIdx];
+  const dst=seasons[srcIdx+1];
   const srcDays=src.days||30;
-  if(!confirm(`Skopiować posty ${abbr} Recurring\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni)\n  do S${dst.number} (od ${dst.startDate})?\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`)) return;
+  const allPairs=seasons.slice(0,-1).map((s,i)=>`  ${i===srcIdx?'▶':' '} S${s.number} → S${seasons[i+1].number} (${s.startDate})`).join('\n');
+  if(!confirm(`Skopiować posty ${abbr} Recurring\n  z S${src.number} (od ${src.startDate}, ${srcDays} dni)\n  do S${dst.number} (od ${dst.startDate})?\n\nWszystkie pary sezonów ${abbr}:\n${allPairs}\n\nKopie i posty oznaczone jako kopia nie będą kopiowane.`)) return;
   if(!state.contentPlanner.entries) state.contentPlanner.entries={};
   let copied=0;
   for(let d=0;d<srcDays;d++){
